@@ -123,10 +123,21 @@ unknown jars.
 | Route guidance › End MMI route when CarPlay navigates | on | next phone plug |
 | Virtual cockpit map › CarPlay map in virtual cockpit | on | within 1 s (also the roller long press) |
 | Virtual cockpit map › Offer map to wireless adapters | off | next phone plug |
+| Virtual cockpit map › Phone's arrival time in cockpit map (see below) | off | next phone plug |
 | Phone tab in virtual cockpit (off: the stock phone tab during CarPlay) | on | next phone plug |
 | Restart CarPlay | – | restarts the CarPlay services; plug the iPhone in again |
 
 The first install sets these defaults; later installs keep what was chosen in the car.
+
+**Phone's arrival time in cockpit map** is for Waze, which sends no route guidance, so
+the cockpit has no arrival time of its own. Ticked, the iPhone draws its arrival time
+into the CarPlay map, and the cockpit's street box stays empty while the CarPlay map is in
+the cockpit: in Sport and Classic the arrival time sits inside that box. The box stays empty
+with Apple Maps and Google Maps too: the cockpit's own line there ("20:44 | 21 min |
+18 km") gives way to the phone's arrival time in the map, so it shows once. With the car's own map in the cockpit the street name shows as usual. The
+row writes `/mnt/app/altscreen_url`, `/mnt/app/altscreen_areas` and the empty
+`/mnt/app/rgd_blank_street`; if you wrote one of them by hand, the row shows unticked and
+leaves it alone until you tick it, which replaces them.
 
 The menu follows the MMI's language: English, and Ukrainian when the
 [Ukrainian localization package](https://github.com/yety-ua/mhi2-ukrainian-localization)

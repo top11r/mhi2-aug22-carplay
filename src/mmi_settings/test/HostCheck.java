@@ -7,6 +7,7 @@ import com.mhi2.settings.mount.connectivity.ConnectivitySMMExt;
 import com.mhi2.settings.mount.terminalmode.TerminalModeIds;
 import com.mhi2.settings.mount.terminalmode.TerminalModeModelBankExt;
 import com.mhi2.settings.mount.terminalmode.TerminalModeSMMExt;
+import java.io.File;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.HashSet;
@@ -64,9 +65,88 @@ public class HostCheck {
             check(text.invoke(null, new Object[] {new Integer(fixed[i])}) != null, "text " + fixed[i]);
         }
         notes();
+        textRow();
 
         System.out.println("host check: " + (failures == 0 ? "ok" : failures + " failed"));
         System.exit(failures == 0 ? 0 : 1);
+    }
+
+    /* The arrival-time row: after "Offer map to wireless adapters" on the cockpit map screen; ticked
+     * only when both files hold the menu's text; writes both, unticking deletes only the menu's text,
+     * a hand-written file survives; a read-only directory leaves the state unchanged. */
+    private static void textRow() throws Exception {
+        Settings eta = null;
+        String order = "";
+        for (int i = 0; i < Settings.ALL.length; i++) {
+            if (Settings.ALL[i].screen == Settings.SCREEN_COCKPIT_MAP) {
+                order += Settings.ALL[i].flag + " ";
+            }
+            if (Settings.ALL[i].files != null) {
+                eta = Settings.ALL[i];
+            }
+        }
+        check("altscreen_cluster_off altscreen_force altscreen_url ".equals(order), "cockpit map rows in order: " + order);
+        check(eta != null && eta.effect == Settings.NEXT_PLUG && eta.hintKey() != null, "arrival-time row: next plug, with hint");
+        check(Settings.ETA_URL.equals("maps:/car/instrumentcluster?showETA=yes\n"), "address as tested in the car");
+        String[] lines = Settings.ETA_AREAS.split("\n");
+        check(lines.length == 3 && lines[0].equals("0 0 1440 540 360 100 720 280")
+            && lines[1].equals("0 0 1440 540 110 120 380 320") && lines[2].equals("0 0 1440 540 520 120 400 320"),
+            "areas: big default, Sport and Classic 320 high, 20 px lower");
+        check(eta.files.length == 3 && eta.files[2].equals("rgd_blank_street") && eta.texts[2].length() == 0,
+            "third file: the empty marker rgd_blank_street");
+
+        Class store = Class.forName("com.mhi2.settings.store.FlagStore");
+        Method holds = store.getDeclaredMethod("holdsAll", new Class[] {File.class, String[].class, String[].class});
+        Method write = store.getDeclaredMethod("writeTexts", new Class[] {File.class, String[].class, String[].class, boolean.class});
+        holds.setAccessible(true);
+        write.setAccessible(true);
+        File dir = File.createTempFile("mmi_settings", "");
+        dir.delete();
+        dir.mkdir();
+        File url = new File(dir, eta.files[0]);
+        File areas = new File(dir, eta.files[1]);
+        File blank = new File(dir, eta.files[2]);
+        Object[] files = {eta.files, eta.texts};
+
+        check(!set(holds, dir, files), "nothing written: unticked");
+        write.invoke(null, new Object[] {dir, eta.files, eta.texts, Boolean.TRUE});
+        check(set(holds, dir, files) && read(url).equals(Settings.ETA_URL) && read(areas).equals(Settings.ETA_AREAS)
+            && blank.exists() && blank.length() == 0, "ticked: three files written, the marker empty");
+        blank.delete();
+        check(!set(holds, dir, files), "the two add-cockpit-eta-option files without the marker: unticked");
+        writeFile(blank, "");
+        areas.delete();
+        check(!set(holds, dir, files), "address without areas: unticked");
+        write.invoke(null, new Object[] {dir, eta.files, eta.texts, Boolean.FALSE});
+        check(!url.exists() && !areas.exists() && !blank.exists(), "unticked: the menu's files deleted");
+        writeFile(url, "maps:/car/instrumentcluster?showETA=user\n");
+        check(!set(holds, dir, files), "hand-written address: unticked");
+        write.invoke(null, new Object[] {dir, eta.files, eta.texts, Boolean.FALSE});
+        check(read(url).equals("maps:/car/instrumentcluster?showETA=user\n"), "unticking keeps a hand-written address");
+        writeFile(areas, Settings.ETA_AREAS);
+        write.invoke(null, new Object[] {dir, eta.files, eta.texts, Boolean.FALSE});
+        check(read(url).equals("maps:/car/instrumentcluster?showETA=user\n") && !areas.exists(),
+            "unticking next to a hand-written address deletes only the menu's areas");
+        write.invoke(null, new Object[] {dir, eta.files, eta.texts, Boolean.TRUE});
+        check(set(holds, dir, files), "ticking replaces a hand-written address");
+        write.invoke(null, new Object[] {dir, eta.files, eta.texts, Boolean.FALSE});
+        dir.setWritable(false);
+        write.invoke(null, new Object[] {dir, eta.files, eta.texts, Boolean.TRUE});
+        check(!url.exists() && !areas.exists() && !blank.exists(), "read-only directory: nothing written");
+        dir.setWritable(true);
+        dir.delete();
+    }
+
+    private static boolean set(Method holds, File dir, Object[] files) throws Exception {
+        return ((Boolean)holds.invoke(null, new Object[] {dir, files[0], files[1]})).booleanValue();
+    }
+
+    private static String read(File f) throws Exception {
+        return f.exists() ? new String(java.nio.file.Files.readAllBytes(f.toPath()), "UTF-8") : "";
+    }
+
+    private static void writeFile(File f, String text) throws Exception {
+        java.nio.file.Files.write(f.toPath(), text.getBytes("UTF-8"));
     }
 
     /* The note after a change: next plug and MMI restart say when it applies, a live change none,
