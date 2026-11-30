@@ -65,6 +65,112 @@ public final class FlagStore {
         }
     }
 
+    /* A text setting (design D1/D2 of add-cockpit-eta-option): set = every file holds exactly its text. */
+    public static boolean holdsAll(String[] names, String[] texts) {
+        return holdsAll(new File(DIR), names, texts);
+    }
+
+    /* Writes every file's text (present) or deletes the files that hold it (absent: a file with other
+     * text, written by hand, is left), in one remount; done is told holdsAll() afterwards. */
+    public static void setTexts(final String[] names, final String[] texts, final boolean present, final Done done) {
+        Commands.submit(new Runnable() {
+            public void run() {
+                writeTexts(new File(DIR), names, texts, present);
+                boolean now = holdsAll(names, texts);
+                Log.log("flags: " + names[0] + (now ? " set" : " not set")
+                    + (now == present ? "" : " - write failed, wanted " + (present ? "set" : "not set")));
+                if (done != null) {
+                    done.written(now);
+                }
+            }
+        });
+    }
+
+    static boolean holdsAll(File dir, String[] names, String[] texts) {
+        for (int i = 0; i < names.length; i++) {
+            if (!holds(new File(dir, names[i]), texts[i])) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    static void writeTexts(File dir, String[] names, String[] texts, boolean present) {
+        if (textsDone(dir, names, texts, present) || changeTexts(dir, names, texts, present)) {
+            return;
+        }
+        if (Commands.run(new String[] {MOUNT, "-uw", DIR}) != 0) {
+            Log.log("flags: " + DIR + " cannot be remounted, " + names[0] + " not changed");
+            return;
+        }
+        try {
+            if (!changeTexts(dir, names, texts, present)) {
+                Log.log("flags: " + names[0] + " not changed although " + DIR + " was remounted");
+            }
+        } finally {
+            readOnly();
+        }
+    }
+
+    /* Nothing to do: all files hold their text (present), or none does (absent). */
+    private static boolean textsDone(File dir, String[] names, String[] texts, boolean present) {
+        for (int i = 0; i < names.length; i++) {
+            if (holds(new File(dir, names[i]), texts[i]) != present) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean changeTexts(File dir, String[] names, String[] texts, boolean present) {
+        for (int i = 0; i < names.length; i++) {
+            File file = new File(dir, names[i]);
+            try {
+                if (present) {
+                    if (!holds(file, texts[i])) {
+                        FileOutputStream out = new FileOutputStream(file);
+                        try {
+                            out.write(texts[i].getBytes("UTF-8"));
+                        } finally {
+                            out.close();
+                        }
+                    }
+                } else if (holds(file, texts[i]) && !file.delete()) {
+                    return false;
+                }
+            } catch (Throwable t) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean holds(File file, String text) {
+        try {
+            byte[] want = text.getBytes("UTF-8");
+            if (file.length() != want.length) {
+                return false;
+            }
+            byte[] have = new byte[want.length];
+            java.io.FileInputStream in = new java.io.FileInputStream(file);
+            try {
+                int at = 0;
+                while (at < have.length) {
+                    int n = in.read(have, at, have.length - at);
+                    if (n < 0) {
+                        return false;
+                    }
+                    at += n;
+                }
+            } finally {
+                in.close();
+            }
+            return java.util.Arrays.equals(have, want);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     /* Creates or deletes the file; false if the file system refused (read-only). */
     private static boolean change(String flag, boolean present) {
         File file = new File(DIR, flag);

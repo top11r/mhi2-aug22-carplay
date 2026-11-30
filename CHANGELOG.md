@@ -13,6 +13,11 @@ on is in [chefranov's changelog](https://github.com/chefranov/mhi2-au37x-carplay
 - **A note when a setting applies at the next plug.** Changing such a setting (for
   example *Offer map to wireless adapters*) now says "Takes effect when the iPhone
   connects again.", as settings that need an MMI restart already did.
+- **Waze's arrival time in the cockpit map.** New row *Virtual cockpit map › Phone's
+  arrival time in cockpit map* (off by default): the iPhone draws its arrival time into
+  the CarPlay map, above the cockpit's street name in Sport and Classic. With Apple and
+  Google Maps it shows next to the cockpit's own, and long street names may not fit in
+  Google's turn card in Sport and Classic.
 
 ## k3346-v1.4.0 — 2026-11-27
 

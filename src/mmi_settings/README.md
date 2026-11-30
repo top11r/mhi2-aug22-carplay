@@ -4,7 +4,11 @@ The CarPlay settings menu in the Audi MHI2 HMI (K3346 / MU1438): **CarPlay setti
 reached from Connection manager's options (also while CarPlay runs) and from MENU →
 Audi smartphone interface while no phone is connected. Each row is
 a flag file in `/mnt/app` that the CarPlay patches read; the menu creates or deletes it,
-remounting `/mnt/app` read-write only for that change when it is read-only.
+remounting `/mnt/app` read-write only for that change when it is read-only. A text row
+(the phone's arrival time) owns files with fixed content instead: ticked only when every
+file holds exactly its text, written together in one remount, and on untick deleted only
+where they still hold the menu's text, so a file written by hand is never overwritten
+until the row is ticked.
 
 GPL-3.0-or-later, copyright top11r, with an additional permission to combine it with the
 head unit's own HMI classes – see [LICENSE](LICENSE).
@@ -30,8 +34,8 @@ default) and Python 3. The build
 
 | Where | What |
 |---|---|
-| `java/com/mhi2/settings/Settings.java` | the rows: flag file, ticked = present or absent, when it takes effect, screen |
-| `java/com/mhi2/settings/store/` | flag files and the remount (`FlagStore`), commands off the HMI thread (`Commands`) |
+| `java/com/mhi2/settings/Settings.java` | the rows: flag file, ticked = present or absent (or a text row's files and texts), when it takes effect, screen |
+| `java/com/mhi2/settings/store/` | flag files, text files and the remount (`FlagStore`), commands off the HMI thread (`Commands`) |
 | `java/com/mhi2/settings/mount/terminalmode/` | screens, rows, state machine and note popups in the Audi smartphone interface; the settings exported for Connection manager |
 | `java/com/mhi2/settings/mount/connectivity/` | the "CarPlay settings" row in Connection manager's options and the include that opens the settings |
 | `java/de/audi/tghu/{terminalmode,connectivity}/{hmi,sm}/Activator.java` | stock-named entry points; each falls back to stock on any error |

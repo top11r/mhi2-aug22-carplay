@@ -180,7 +180,7 @@ if [ -d "$LIB_DIR/altscreen_shaders" ]; then
 fi
 rm -f /mnt/app/altscreen_inject /mnt/app/altscreen_force /mnt/app/altscreen_cluster_off \
       /mnt/app/altscreen_render.log /mnt/app/altscreen_probe.log \
-      /mnt/app/altscreen_sw /mnt/app/altscreen_url /mnt/app/altscreen_toggle_key 2>/dev/null
+      /mnt/app/altscreen_sw /mnt/app/altscreen_url /mnt/app/altscreen_areas /mnt/app/altscreen_toggle_key 2>/dev/null
 
 say ""
 say "--- removing files ---"
