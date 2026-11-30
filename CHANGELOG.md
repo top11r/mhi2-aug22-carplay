@@ -4,8 +4,16 @@ Each release is on the [Releases](https://github.com/top11r/mhi2-aug22-carplay/r
 page, with a ready-made SD card archive. The history of the project this build is based
 on is in [chefranov's changelog](https://github.com/chefranov/mhi2-au37x-carplay/blob/main/CHANGELOG.md).
 
-## Unreleased
+## k3346-v1.5.0 — 2026-11-30
 
+K3344 and K3345 supported, CarPlay settings reachable while CarPlay is running, and
+Waze's arrival time in the cockpit map; based on k3346-v1.4.0.
+
+- **`MHI2_*_AUG22_K3344` and `MHI2_US_AUG22_K3345` are supported**, confirmed on cars
+  (K3345 in [#14](https://github.com/top11r/mhi2-aug22-carplay/issues/14), also with a
+  wireless adapter). The installer accepts them from `CachedTrain.txt` or the EEPROM, as
+  the k3346-v1.4.0-beta1 test build did. K3344 has the same main-unit and RCC images as
+  K3346; K3345 runs the same main-unit software as K3347.
 - **CarPlay settings from Connection manager, also while CarPlay is running.** MENU →
   Settings → Connection manager, right control button (options) → *CarPlay settings*
   opens the same menu as MENU → Audi smartphone interface, which is only reachable with
@@ -16,8 +24,8 @@ on is in [chefranov's changelog](https://github.com/chefranov/mhi2-au37x-carplay
 - **Waze's arrival time in the cockpit map.** New row *Virtual cockpit map › Phone's
   arrival time in cockpit map* (off by default): the iPhone draws its arrival time into
   the CarPlay map, above the cockpit's street name in Sport and Classic. With Apple and
-  Google Maps it shows next to the cockpit's own, and long street names may not fit in
-  Google's turn card in Sport and Classic.
+  Google Maps it shows next to the cockpit's own in the big view, and long street names
+  may not fit in Google's turn card in Sport and Classic.
 
 ## k3346-v1.4.0-beta1 — 2026-11-28
 

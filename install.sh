@@ -129,7 +129,7 @@ die() {
 }
 
 : > "$LOG" 2>/dev/null
-say "=== MHI2 AU37x CarPlay patches - install (private K3346 build, K3344/K3345 BETA) ==="
+say "=== MHI2 AU37x CarPlay patches - install (private K3346 build) ==="
 if [ -f "$SRC_DIR/VERSION" ]; then
     read -r VERSION < "$SRC_DIR/VERSION"
     say "release: $VERSION"
@@ -164,9 +164,9 @@ case "$TRAIN" in
     # K3347 (NAR): same HMI release (G22_C6_190300) and byte-identical CarPlay
     # natives as K3346; only 12 unrelated HMI classes differ.
     MHI2_*_AUG22_K3347*) TRAIN_OK=1 ;;
-    # K3344/K3345 BETA, untested on a car.  K3344 (ER, MU1438): every image in
-    # its package has K3346's checksums (build 2045), only the spare-part list
-    # differs.  K3345 (US, MU1439): build 967, the build a K3347 unit runs.
+    # K3344 (ER, MU1438): every image in its package has K3346's checksums
+    # (build 2045), only the spare-part list differs.  K3345 (US, MU1439):
+    # build 967, the build a K3347 unit runs.  Both confirmed on a car.
     MHI2_*_AUG22_K3344*|MHI2_*_AUG22_K3345*) TRAIN_OK=1 ;;
     "") ;;
     *) TRAIN_OK=0 ;;

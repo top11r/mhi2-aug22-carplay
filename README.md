@@ -1,7 +1,8 @@
 # CarPlay in the Audi Virtual Cockpit: MHI2 AUG22 (K3346)
 
 **The CarPlay map, turn-by-turn directions, album art and your CarPlay calls in the
-Virtual Cockpit**, for Audi MHI2 head units on **`MHI2_ER_AUG22_K3346`** (MU1438).
+Virtual Cockpit**, for Audi MHI2 head units on **`MHI2_ER_AUG22_K3346`** (MU1438), and
+on K3344, K3345 and K3347 (see [Compatibility](#compatibility)).
 
 A port of **[chefranov's CarPlay patches](https://github.com/chefranov/mhi2-au37x-carplay)**
 (v1.1.13) to the AUG22 K3346 firmware, made **with chefranov's permission**. His
@@ -59,10 +60,11 @@ HMI mod first; the installer stops if it finds one.
 | | |
 |---|---|
 | **`MHI2_US_AUG22_K3347`** (NAR) | Same HMI release, byte-identical CarPlay natives (only 12 unrelated HMI classes differ). Confirmed on a car: album art, route guidance, the CarPlay map. |
+| **`MHI2_*_AUG22_K3344`** (ER, MU1438) | Every main-unit and RCC image in the K3344 package has the same checksums as K3346; only the spare-part number list differs. Confirmed on a car. |
+| **`MHI2_US_AUG22_K3345`** (NAR, MU1439) | The main-unit software is the build a K3347 unit runs; the US package sold as "K3347" is this K3345 package. Confirmed on a car ([#14](https://github.com/top11r/mhi2-aug22-carplay/issues/14)), also with a wireless adapter. |
 | **Wireless adapters** | The CarPlay map works through an adapter that passes the cluster stream. **Ottocast Mini Cube 3**: confirmed, roller zoom included, with [zakklmv's adapter firmware](https://github.com/zakklmv/wireless-carplay-altscreen-dongles) for the [Ottocast CA530 (ly5140)](https://github.com/zakklmv/wireless-carplay-altscreen-dongles/tree/main/firmware/liaoyuan/ly5140-ottocast-ca530), built for its stock firmware `26101218.5140.2` only (modified firmware, flashing is at your own risk; read its warnings first). **Carlinkit Mini Ultra 3**: CarPlay runs but the cluster stream was not opened on stock firmware; zakklmv's firmware lists it as supported. Without a modified adapter firmware, roller zoom works by cable only. |
-| **Navigation apps** | Route guidance: Apple Maps and Google Maps. Waze sends no turn-by-turn data over CarPlay; its map still shows in the cockpit. |
-| **`MHI2_*_AUG22_K3344`** | Experimental: a [test build](https://github.com/top11r/mhi2-aug22-carplay/releases/tag/k3346-v1.2.0-k3344-test1) (k3346-v1.2.0 with an installer that also accepts K3344), not yet tested on a car. Volunteers and results welcome in [#10](https://github.com/top11r/mhi2-aug22-carplay/issues/10). |
-| **Other firmware** | The installer accepts `MHI2_*_AUG22_K3346` and `MHI2_*_AUG22_K3347` only and stops, changing nothing, on anything else. |
+| **Navigation apps** | Route guidance: Apple Maps and Google Maps. Waze sends no turn-by-turn data over CarPlay; its map still shows in the cockpit, and its arrival time can be shown in the map (see [Settings](#settings)). |
+| **Other firmware** | The installer accepts `MHI2_*_AUG22_K3344` to `MHI2_*_AUG22_K3347` only and stops, changing nothing, on anything else. |
 
 ## Install
 
@@ -133,8 +135,8 @@ The first install sets these defaults; later installs keep what was chosen in th
 the cockpit has no arrival time of its own. Ticked, the iPhone draws its arrival time
 into the CarPlay map: in the big view as it is, and in Sport and Classic with a slightly
 shorter info card, so it sits above the cockpit's street name. With Apple Maps and Google
-Maps the arrival time then shows twice (the phone's and the cockpit's), and long street
-names may not fit in Google's turn card in Sport and Classic. The row writes
+Maps the arrival time then shows twice in the big view (the phone's and the cockpit's),
+and long street names may not fit in Google's turn card in Sport and Classic. The row writes
 `/mnt/app/altscreen_url` and `/mnt/app/altscreen_areas`; if you wrote either file by hand,
 the row shows unticked and leaves it alone until you tick it, which replaces both.
 
