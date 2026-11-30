@@ -11,11 +11,15 @@ import de.audi.tghu.terminalmode.sm.TerminalModeSMM;
 import java.util.HashMap;
 
 /*
- * The smartphone interface's state machine plus our screens, reached from the
- * no-device screen (next to the stock states):
- *   no-device state --open main--> main A                    (forward)
- *   main A --Back--> no-device state                         (back)
- *   main A --open sub--> sub A, sub A --Back--> main A       (for each submenu screen)
+ * The smartphone interface's state machine plus our screens, reached two ways:
+ *  from the no-device screen (next to the stock states):
+ *   no-device state --open main--> main                      (forward)
+ *   main --Back--> no-device state                           (back)
+ *   main --open sub--> sub, sub --Back--> main               (for each submenu screen)
+ *  from Connection manager, which includes the exported composite TerminalModeIds.EXPORT
+ *  (shaped like Sound's "toneSystem"), with its own copies of the states:
+ *   composite --ENTER--> main, --COMPLETION--> final, --Back--> its own end
+ *   main --open sub--> sub, sub --Back--> main
  *
  * Only appends to the stock arrays; if anything throws, the stock arrays stay.
  * init() runs inside the AbstractSMM constructor, so the fields it sets must
@@ -47,12 +51,14 @@ public class TerminalModeSMMExt extends TerminalModeSMM {
         int[] transFlags = this.transFlagList;
         int[][] transTargets = this.transTrgtStateList;
         int[][] transTargetFlags = this.transTrgtFlagList;
+        int[] exports = this.extStateIDList;
+        String[] exportLabels = this.extStateLabelList;
         try {
             this.names = new HashMap();
             extend();
             Log.log("smm " + this.getTerminalName() + ": states " + (base() + flags.length) + "-"
                 + (base() + this.stateFlagList.length - 1) + ", transitions " + (base() + transFlags.length) + "-"
-                + (base() + this.transFlagList.length - 1));
+                + (base() + this.transFlagList.length - 1) + "; exported '" + TerminalModeIds.EXPORT + "'");
         } catch (Throwable t) {
             this.stateSuperstateList = superstates;
             this.stateDHSList = screens;
@@ -66,6 +72,8 @@ public class TerminalModeSMMExt extends TerminalModeSMM {
             this.transFlagList = transFlags;
             this.transTrgtStateList = transTargets;
             this.transTrgtFlagList = transTargetFlags;
+            this.extStateIDList = exports;
+            this.extStateLabelList = exportLabels;
             this.names = null;
             Log.log("smm " + this.getTerminalName() + ": left stock: " + t);
         }
@@ -81,22 +89,36 @@ public class TerminalModeSMMExt extends TerminalModeSMM {
         int superstate = this.stateSuperstateList[from];
         int[] back = {TerminalModeIds.HK_RETURN, TerminalModeIds.JS_FASTBACK};
 
-        int mainA = addState(superstate, TerminalModeIds.SCREENS[Settings.SCREEN_MAIN], 0);
-        int open = addTransition(TerminalModeIds.TRANS_ACTION, mainA, TerminalModeIds.TARGET_FORWARD, "open settings");
+        int main = addState(superstate, TerminalModeIds.SCREENS[Settings.SCREEN_MAIN], 0);
+        int open = addTransition(TerminalModeIds.TRANS_ACTION, main, TerminalModeIds.TARGET_FORWARD, "open settings");
         trigger(noDevice, new int[] {TerminalModeIds.EVENTS_OPEN[Settings.SCREEN_MAIN]}, open);
-        trigger(mainA, back, addTransition(TerminalModeIds.TRANS_ACTION, noDevice, TerminalModeIds.TARGET_BACK, "back from settings"));
-        submenus(mainA, superstate);
+        trigger(main, back, addTransition(TerminalModeIds.TRANS_ACTION, noDevice, TerminalModeIds.TARGET_BACK, "back from settings"));
+        submenus(main, superstate, TerminalModeIds.FROM_SMARTPHONE_INTERFACE);
+        exportComposite();
+    }
+
+    /* The settings as a top-level composite Connection manager includes by label; its Back ends the include. */
+    private void exportComposite() {
+        int composite = addState(-10, -1, TerminalModeIds.COMPOSITE_FLAGS);
+        int main = addState(composite, TerminalModeIds.SCREENS[Settings.SCREEN_MAIN], 0);
+        trigger(composite, new int[] {TerminalModeIds.ENTER}, addTransition(0, main, TerminalModeIds.TARGET_DEFAULT, null));
+        trigger(composite, new int[] {TerminalModeIds.COMPLETION}, addTransition(0, -10, TerminalModeIds.TARGET_END, null));
+        trigger(composite, new int[] {TerminalModeIds.HK_RETURN, TerminalModeIds.JS_FASTBACK},
+            addTransition(0, composite, TerminalModeIds.TARGET_END, null));
+        submenus(main, composite, TerminalModeIds.FROM_CONNECTION_MANAGER);
+        this.extStateIDList = SmmArrays.append(this.extStateIDList, composite);
+        this.extStateLabelList = SmmArrays.append(this.extStateLabelList, TerminalModeIds.EXPORT);
     }
 
     /* Route guidance and Cockpit map below a main state; the factory hides the rows of features not installed. */
-    private void submenus(int main, int superstate) {
+    private void submenus(int main, int superstate, String from) {
         int[] back = {TerminalModeIds.HK_RETURN, TerminalModeIds.JS_FASTBACK};
         for (int screen = Settings.SCREEN_ROUTE_GUIDANCE; screen <= Settings.SCREEN_COCKPIT_MAP; screen++) {
             int sub = addState(superstate, TerminalModeIds.SCREENS[screen], 0);
             trigger(main, new int[] {TerminalModeIds.EVENTS_OPEN[screen]},
-                addTransition(TerminalModeIds.TRANS_ACTION, sub, TerminalModeIds.TARGET_FORWARD, "open screen " + screen));
+                addTransition(TerminalModeIds.TRANS_ACTION, sub, TerminalModeIds.TARGET_FORWARD, "open screen " + screen + " from " + from));
             trigger(sub, back,
-                addTransition(TerminalModeIds.TRANS_ACTION, main, TerminalModeIds.TARGET_BACK, "back from screen " + screen));
+                addTransition(TerminalModeIds.TRANS_ACTION, main, TerminalModeIds.TARGET_BACK, "back from screen " + screen + " from " + from));
         }
     }
 

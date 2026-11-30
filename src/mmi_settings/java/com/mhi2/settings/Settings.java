@@ -19,6 +19,15 @@ public final class Settings {
     public static final int NEXT_PLUG = 1;
     public static final int MMI_RESTART = 2;
 
+    /* The cluster address with the phone's arrival time, and the view areas the hook offers iOS:
+     * big view as the hook's default; Sport and Classic at the hook's default height, 20 px lower,
+     * so the arrival time sits inside Audi's street box, which rgd_blank_street keeps empty
+     * (blank-street-box-for-eta, car 2026-11-30). */
+    public static final String ETA_URL = "maps:/car/instrumentcluster?showETA=yes\n";
+    public static final String ETA_AREAS = "0 0 1440 540 360 100 720 280\n"
+        + "0 0 1440 540 110 120 380 320\n"
+        + "0 0 1440 540 520 120 400 320\n";
+
     /* Route guidance installed: its rows and submenu are shown. */
     public static final String RGD_JAR = "/mnt/app/eso/hmi/lsd/jars/rgd_hook.jar";
 
@@ -39,17 +48,27 @@ public final class Settings {
         /* off: stock phone tab during CarPlay; GatedPhoneService reads it at every CarPlay connect.
          * Last in the table so the ids of the rows above stay as they were. */
         new Settings("rgd_phone_off", false, NEXT_PLUG, SCREEN_MAIN, RGD_JAR),
+        /* The phone's arrival time: libcarplay_hook.so reads the url and areas when the phone
+         * connects (add-cockpit-eta-option design D2/D3); rgd_hook empties Audi's street box while
+         * the empty marker rgd_blank_street exists (blank-street-box-for-eta). Appended so the ids
+         * above stay. */
+        new Settings("altscreen_url", NEXT_PLUG, SCREEN_COCKPIT_MAP,
+            new String[] {"altscreen_url", "altscreen_areas", "rgd_blank_street"},
+            new String[] {ETA_URL, ETA_AREAS, ""}),
     };
 
     /* Flag file name in /mnt/app. */
     public final String flag;
     /* true: file present = ticked; false: file present = unticked (an "off" flag). */
     public final boolean presentMeansTicked;
-    /* LIVE, NEXT_PLUG or MMI_RESTART; only MMI_RESTART raises a note (the menu is reached with no phone connected). */
+    /* LIVE, NEXT_PLUG or MMI_RESTART; NEXT_PLUG and MMI_RESTART raise a note saying when the change applies. */
     public final int effect;
     public final int screen;
     /* File that must exist for the row to be shown (the feature it belongs to), or null. */
     public final String requires;
+    /* A text row: files in /mnt/app and the exact text each holds while ticked; null for a marker row. */
+    public final String[] files;
+    public final String[] texts;
 
     private Settings(String flag, boolean presentMeansTicked, int effect, int screen, String requires) {
         this.flag = flag;
@@ -57,6 +76,19 @@ public final class Settings {
         this.effect = effect;
         this.screen = screen;
         this.requires = requires;
+        this.files = null;
+        this.texts = null;
+    }
+
+    /* A text row: ticked = every file holds its text. */
+    private Settings(String flag, int effect, int screen, String[] files, String[] texts) {
+        this.flag = flag;
+        this.presentMeansTicked = true;
+        this.effect = effect;
+        this.screen = screen;
+        this.requires = null;
+        this.files = files;
+        this.texts = texts;
     }
 
     /* Text key of the row's hint, or null if the row has none. */

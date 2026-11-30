@@ -4,6 +4,21 @@ Each release is on the [Releases](https://github.com/top11r/mhi2-aug22-carplay/r
 page, with a ready-made SD card archive. The history of the project this build is based
 on is in [chefranov's changelog](https://github.com/chefranov/mhi2-au37x-carplay/blob/main/CHANGELOG.md).
 
+## Unreleased
+
+- **CarPlay settings from Connection manager, also while CarPlay is running.** MENU →
+  Settings → Connection manager, right control button (options) → *CarPlay settings*
+  opens the same menu as MENU → Audi smartphone interface, which is only reachable with
+  no phone connected.
+- **A note when a setting applies at the next plug.** Changing such a setting (for
+  example *Offer map to wireless adapters*) now says "Takes effect when the iPhone
+  connects again.", as settings that need an MMI restart already did.
+- **Waze's arrival time in the cockpit map.** New row *Virtual cockpit map › Phone's
+  arrival time in cockpit map* (off by default): the iPhone draws its arrival time into
+  the CarPlay map, and the cockpit's street box stays empty while the CarPlay map is in
+  the cockpit, with the arrival time inside it in Sport and Classic. With Apple and Google
+  Maps the phone's arrival time replaces the cockpit's own line in that box.
+
 ## k3346-v1.4.0 — 2026-11-27
 
 The approach bar and the head-up display's arrow, parking sensors on by default and the
