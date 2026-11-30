@@ -90,7 +90,10 @@ public class HostCheck {
         check(Settings.ETA_URL.equals("maps:/car/instrumentcluster?showETA=yes\n"), "address as tested in the car");
         String[] lines = Settings.ETA_AREAS.split("\n");
         check(lines.length == 3 && lines[0].equals("0 0 1440 540 360 100 720 280")
-            && lines[1].endsWith(" 380 284") && lines[2].endsWith(" 400 284"), "areas: big default, Sport and Classic 284");
+            && lines[1].equals("0 0 1440 540 110 120 380 320") && lines[2].equals("0 0 1440 540 520 120 400 320"),
+            "areas: big default, Sport and Classic 320 high, 20 px lower");
+        check(eta.files.length == 3 && eta.files[2].equals("rgd_blank_street") && eta.texts[2].length() == 0,
+            "third file: the empty marker rgd_blank_street");
 
         Class store = Class.forName("com.mhi2.settings.store.FlagStore");
         Method holds = store.getDeclaredMethod("holdsAll", new Class[] {File.class, String[].class, String[].class});
@@ -102,15 +105,20 @@ public class HostCheck {
         dir.mkdir();
         File url = new File(dir, eta.files[0]);
         File areas = new File(dir, eta.files[1]);
+        File blank = new File(dir, eta.files[2]);
         Object[] files = {eta.files, eta.texts};
 
         check(!set(holds, dir, files), "nothing written: unticked");
         write.invoke(null, new Object[] {dir, eta.files, eta.texts, Boolean.TRUE});
-        check(set(holds, dir, files) && read(url).equals(Settings.ETA_URL) && read(areas).equals(Settings.ETA_AREAS), "ticked: both files written");
+        check(set(holds, dir, files) && read(url).equals(Settings.ETA_URL) && read(areas).equals(Settings.ETA_AREAS)
+            && blank.exists() && blank.length() == 0, "ticked: three files written, the marker empty");
+        blank.delete();
+        check(!set(holds, dir, files), "the two add-cockpit-eta-option files without the marker: unticked");
+        writeFile(blank, "");
         areas.delete();
         check(!set(holds, dir, files), "address without areas: unticked");
         write.invoke(null, new Object[] {dir, eta.files, eta.texts, Boolean.FALSE});
-        check(!url.exists() && !areas.exists(), "unticked: the menu's files deleted");
+        check(!url.exists() && !areas.exists() && !blank.exists(), "unticked: the menu's files deleted");
         writeFile(url, "maps:/car/instrumentcluster?showETA=user\n");
         check(!set(holds, dir, files), "hand-written address: unticked");
         write.invoke(null, new Object[] {dir, eta.files, eta.texts, Boolean.FALSE});
@@ -124,7 +132,7 @@ public class HostCheck {
         write.invoke(null, new Object[] {dir, eta.files, eta.texts, Boolean.FALSE});
         dir.setWritable(false);
         write.invoke(null, new Object[] {dir, eta.files, eta.texts, Boolean.TRUE});
-        check(!url.exists() && !areas.exists(), "read-only directory: nothing written");
+        check(!url.exists() && !areas.exists() && !blank.exists(), "read-only directory: nothing written");
         dir.setWritable(true);
         dir.delete();
     }

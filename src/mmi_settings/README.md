@@ -5,7 +5,8 @@ reached from Connection manager's options (also while CarPlay runs) and from MEN
 Audi smartphone interface while no phone is connected. Each row is
 a flag file in `/mnt/app` that the CarPlay patches read; the menu creates or deletes it,
 remounting `/mnt/app` read-write only for that change when it is read-only. A text row
-(the phone's arrival time) owns files with fixed content instead: ticked only when every
+(the phone's arrival time: the cluster address, the view areas and the empty marker
+`rgd_blank_street` that `rgd_hook` reads) owns files with fixed content instead: ticked only when every
 file holds exactly its text, written together in one remount, and on untick deleted only
 where they still hold the menu's text, so a file written by hand is never overwritten
 until the row is ticked.

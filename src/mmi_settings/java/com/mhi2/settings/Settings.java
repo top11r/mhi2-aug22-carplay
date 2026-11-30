@@ -20,12 +20,13 @@ public final class Settings {
     public static final int MMI_RESTART = 2;
 
     /* The cluster address with the phone's arrival time, and the view areas the hook offers iOS:
-     * big view as the hook's default, Sport and Classic at the biggest safe height that kept the
-     * card in the car (285 dropped it), so the arrival time sits above Audi's street name. */
+     * big view as the hook's default; Sport and Classic at the hook's default height, 20 px lower,
+     * so the arrival time sits inside Audi's street box, which rgd_blank_street keeps empty
+     * (blank-street-box-for-eta, car 2026-11-30). */
     public static final String ETA_URL = "maps:/car/instrumentcluster?showETA=yes\n";
     public static final String ETA_AREAS = "0 0 1440 540 360 100 720 280\n"
-        + "0 0 1440 540 110 100 380 284\n"
-        + "0 0 1440 540 520 100 400 284\n";
+        + "0 0 1440 540 110 120 380 320\n"
+        + "0 0 1440 540 520 120 400 320\n";
 
     /* Route guidance installed: its rows and submenu are shown. */
     public static final String RGD_JAR = "/mnt/app/eso/hmi/lsd/jars/rgd_hook.jar";
@@ -47,11 +48,13 @@ public final class Settings {
         /* off: stock phone tab during CarPlay; GatedPhoneService reads it at every CarPlay connect.
          * Last in the table so the ids of the rows above stay as they were. */
         new Settings("rgd_phone_off", false, NEXT_PLUG, SCREEN_MAIN, RGD_JAR),
-        /* The phone's arrival time: libcarplay_hook.so reads both files when the phone connects
-         * (add-cockpit-eta-option design D2/D3). Appended so the ids above stay. */
+        /* The phone's arrival time: libcarplay_hook.so reads the url and areas when the phone
+         * connects (add-cockpit-eta-option design D2/D3); rgd_hook empties Audi's street box while
+         * the empty marker rgd_blank_street exists (blank-street-box-for-eta). Appended so the ids
+         * above stay. */
         new Settings("altscreen_url", NEXT_PLUG, SCREEN_COCKPIT_MAP,
-            new String[] {"altscreen_url", "altscreen_areas"},
-            new String[] {ETA_URL, ETA_AREAS}),
+            new String[] {"altscreen_url", "altscreen_areas", "rgd_blank_street"},
+            new String[] {ETA_URL, ETA_AREAS, ""}),
     };
 
     /* Flag file name in /mnt/app. */
