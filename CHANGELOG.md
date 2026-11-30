@@ -23,9 +23,9 @@ Waze's arrival time in the cockpit map; based on k3346-v1.4.0.
   connects again.", as settings that need an MMI restart already did.
 - **Waze's arrival time in the cockpit map.** New row *Virtual cockpit map › Phone's
   arrival time in cockpit map* (off by default): the iPhone draws its arrival time into
-  the CarPlay map, above the cockpit's street name in Sport and Classic. With Apple and
-  Google Maps it shows next to the cockpit's own in the big view, and long street names
-  may not fit in Google's turn card in Sport and Classic.
+  the CarPlay map, and the cockpit's street box stays empty while the CarPlay map is in
+  the cockpit, with the arrival time inside it in Sport and Classic. With Apple and Google
+  Maps the phone's arrival time replaces the cockpit's own line in that box.
 
 ## k3346-v1.4.0-beta1 — 2026-11-28
 

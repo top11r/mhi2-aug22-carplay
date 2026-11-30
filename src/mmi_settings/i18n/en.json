@@ -15,7 +15,7 @@
   "altscreen_cluster_off": "CarPlay map in virtual cockpit",
   "altscreen_force": "Offer map to wireless adapters",
   "altscreen_url": "Phone's arrival time in cockpit map",
-  "altscreen_url.hint": "Twice with Apple/Google; may cut names",
+  "altscreen_url.hint": "Hides the cockpit's street name",
   "rgd_phone_off": "Phone tab in virtual cockpit",
   "rgd_phone_off.hint": "CarPlay calls: answer, hold, mute.",
   "note.restarted": "CarPlay restarted. Plug in the iPhone again.",

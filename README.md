@@ -133,12 +133,14 @@ The first install sets these defaults; later installs keep what was chosen in th
 
 **Phone's arrival time in cockpit map** is for Waze, which sends no route guidance, so
 the cockpit has no arrival time of its own. Ticked, the iPhone draws its arrival time
-into the CarPlay map: in the big view as it is, and in Sport and Classic with a slightly
-shorter info card, so it sits above the cockpit's street name. With Apple Maps and Google
-Maps the arrival time then shows twice in the big view (the phone's and the cockpit's),
-and long street names may not fit in Google's turn card in Sport and Classic. The row writes
-`/mnt/app/altscreen_url` and `/mnt/app/altscreen_areas`; if you wrote either file by hand,
-the row shows unticked and leaves it alone until you tick it, which replaces both.
+into the CarPlay map, and the cockpit's street box stays empty while the CarPlay map is in
+the cockpit: in Sport and Classic the arrival time sits inside that box. The box stays empty
+with Apple Maps and Google Maps too: the cockpit's own line there ("20:44 | 21 min |
+18 km") gives way to the phone's arrival time in the map, so it shows once. With the car's
+own map in the cockpit the street name shows as usual. The row writes
+`/mnt/app/altscreen_url`, `/mnt/app/altscreen_areas` and the empty
+`/mnt/app/rgd_blank_street`; if you wrote one of them by hand, the row shows unticked and
+leaves it alone until you tick it, which replaces them.
 
 The menu follows the MMI's language: English, and Ukrainian when the
 [Ukrainian localization package](https://github.com/yety-ua/mhi2-ukrainian-localization)
