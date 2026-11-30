@@ -10,6 +10,9 @@ on is in [chefranov's changelog](https://github.com/chefranov/mhi2-au37x-carplay
   Settings → Connection manager, right control button (options) → *CarPlay settings*
   opens the same menu as MENU → Audi smartphone interface, which is only reachable with
   no phone connected.
+- **A note when a setting applies at the next plug.** Changing such a setting (for
+  example *Offer map to wireless adapters*) now says "Takes effect when the iPhone
+  connects again.", as settings that need an MMI restart already did.
 
 ## k3346-v1.4.0 — 2026-11-27
 

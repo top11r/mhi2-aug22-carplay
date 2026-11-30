@@ -17,5 +17,6 @@
   "rgd_phone_off": "Phone tab in virtual cockpit",
   "rgd_phone_off.hint": "CarPlay calls: answer, hold, mute.",
   "note.restarted": "CarPlay restarted. Plug in the iPhone again.",
-  "note.not_saved": "The setting could not be saved."
+  "note.not_saved": "The setting could not be saved.",
+  "note.next_plug": "Takes effect when the iPhone connects again."
 }

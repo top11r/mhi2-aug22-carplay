@@ -58,14 +58,33 @@ public class HostCheck {
             check(row != null, s.flag + " has a label in en.json");
         }
         int[] fixed = {TerminalModeIds.TEXT_ENTRY_ROW, TerminalModeIds.TEXT_RESTART,
-            TerminalModeIds.TEXTS_NOTE[0], TerminalModeIds.TEXTS_NOTE[1], TerminalModeIds.TEXTS_NOTE[2], TerminalModeIds.TEXT_SCREENS[0],
+            TerminalModeIds.TEXTS_NOTE[0], TerminalModeIds.TEXTS_NOTE[1], TerminalModeIds.TEXTS_NOTE[2], TerminalModeIds.TEXTS_NOTE[3], TerminalModeIds.TEXT_SCREENS[0],
             TerminalModeIds.TEXT_SCREENS[1], TerminalModeIds.TEXT_SCREENS[2]};
         for (int i = 0; i < fixed.length; i++) {
             check(text.invoke(null, new Object[] {new Integer(fixed[i])}) != null, "text " + fixed[i]);
         }
+        notes();
 
         System.out.println("host check: " + (failures == 0 ? "ok" : failures + " failed"));
         System.exit(failures == 0 ? 0 : 1);
+    }
+
+    /* The note after a change: next plug and MMI restart say when it applies, a live change none,
+     * a failed save only "could not be saved". */
+    private static void notes() throws Exception {
+        Method noteFor = TerminalModeModelBankExt.class.getDeclaredMethod("noteFor", new Class[] {Settings.class, boolean.class});
+        noteFor.setAccessible(true);
+        int[] popups = TerminalModeIds.POPUPS_NOTE;
+        for (int i = 0; i < Settings.ALL.length; i++) {
+            Settings s = Settings.ALL[i];
+            int saved = ((Integer)noteFor.invoke(null, new Object[] {s, Boolean.TRUE})).intValue();
+            int failed = ((Integer)noteFor.invoke(null, new Object[] {s, Boolean.FALSE})).intValue();
+            int want = s.effect == Settings.NEXT_PLUG ? popups[TerminalModeIds.NEXT_PLUG_NOTE]
+                : s.effect == Settings.MMI_RESTART ? popups[TerminalModeIds.MMI_RESTART_NOTE] : 0;
+            check(saved == want, s.flag + ": note after a saved change");
+            check(failed == popups[TerminalModeIds.NOT_SAVED], s.flag + ": only 'not saved' after a failed change");
+        }
+        check(popups.length == TerminalModeIds.TEXTS_NOTE.length, "one text per note popup");
     }
 
     /* The settings composite Connection manager includes: exported, top level, ENTER to the main

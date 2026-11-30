@@ -45,7 +45,7 @@ public final class Settings {
     public final String flag;
     /* true: file present = ticked; false: file present = unticked (an "off" flag). */
     public final boolean presentMeansTicked;
-    /* LIVE, NEXT_PLUG or MMI_RESTART; only MMI_RESTART raises a note (the menu is reached with no phone connected). */
+    /* LIVE, NEXT_PLUG or MMI_RESTART; NEXT_PLUG and MMI_RESTART raise a note saying when the change applies. */
     public final int effect;
     public final int screen;
     /* File that must exist for the row to be shown (the feature it belongs to), or null. */

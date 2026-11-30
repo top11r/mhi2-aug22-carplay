@@ -32,18 +32,19 @@ public final class TerminalModeIds {
     public static final int MODEL_RESTART = FIRST_MODEL + Settings.ALL.length;
 
     /* Partial popups (stock module 32 has only 3200007) and their texts: the "after the MMI restarts"
-     * note, "CarPlay restarted", "could not be saved". No "next phone plug" note: the menu is only
-     * reached with no phone connected, so every change applies at the next plug anyway. */
+     * note, "CarPlay restarted", "could not be saved", "when the iPhone connects again" (the menu is
+     * also reached from Connection manager while CarPlay runs, where a next-plug change waits). */
     public static final int MMI_RESTART_NOTE = 0;
     public static final int RESTARTED = 1;
     public static final int NOT_SAVED = 2;
-    public static final int[] POPUPS_NOTE = {3209202, 3209203, 3209204};
+    public static final int NEXT_PLUG_NOTE = 3;
+    public static final int[] POPUPS_NOTE = {3209202, 3209203, 3209204, 3209205};
 
     /* Past the stock text table (ids up to 3200096). Screen titles indexed by Settings.SCREEN_*. */
     public static final int TEXT_ENTRY_ROW = 3209000;
     public static final int[] TEXT_SCREENS = {3209001, 3209002, 3209003};
     public static final int TEXT_RESTART = 3209004;
-    public static final int[] TEXTS_NOTE = {3209006, 3209008, 3209009};
+    public static final int[] TEXTS_NOTE = {3209006, 3209008, 3209009, 3209007};
     public static final int FIRST_TEXT_SETTING = 3209010;
     public static final int FIRST_TEXT_HINT = 3209030;
 
@@ -120,6 +121,9 @@ public final class TerminalModeIds {
         }
         if (id == TEXTS_NOTE[NOT_SAVED]) {
             return "note.not_saved";
+        }
+        if (id == TEXTS_NOTE[NEXT_PLUG_NOTE]) {
+            return "note.next_plug";
         }
         int setting = id - FIRST_TEXT_SETTING;
         if (setting >= 0 && setting < Settings.ALL.length) {

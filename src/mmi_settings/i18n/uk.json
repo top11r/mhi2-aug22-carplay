@@ -17,5 +17,6 @@
   "rgd_phone_off": "Вкладка телефону у Virtual Cockpit",
   "rgd_phone_off.hint": "Дзвінки CarPlay: відповідь, утримання.",
   "note.restarted": "CarPlay перезапущено. Підключіть iPhone знову.",
-  "note.not_saved": "Не вдалося зберегти налаштування."
+  "note.not_saved": "Не вдалося зберегти налаштування.",
+  "note.next_plug": "Набуде чинності після повторного підключення iPhone."
 }

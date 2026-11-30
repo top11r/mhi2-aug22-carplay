@@ -80,11 +80,9 @@ public class TerminalModeModelBankExt extends TerminalModeModelBank {
                 FlagStore.set(setting.flag, wanted, new FlagStore.Done() {
                     public void written(boolean present) {
                         model.setValue(setting.ticked(present) ? 1 : 0);
-                        /* one note: the failure, or when a saved change takes effect */
-                        if (present != wanted) {
-                            showNote(terminal, TerminalModeIds.POPUPS_NOTE[TerminalModeIds.NOT_SAVED]);
-                        } else if (setting.effect == Settings.MMI_RESTART) {
-                            showNote(terminal, TerminalModeIds.POPUPS_NOTE[TerminalModeIds.MMI_RESTART_NOTE]);
+                        int note = noteFor(setting, present == wanted);
+                        if (note != 0) {
+                            showNote(terminal, note);
                         }
                     }
                 });
@@ -92,6 +90,20 @@ public class TerminalModeModelBankExt extends TerminalModeModelBank {
         });
         model.setValue(setting.ticked(FlagStore.isPresent(setting.flag)) ? 1 : 0);
         return model;
+    }
+
+    /* One note after a change: the failure, or when a saved change takes effect; 0 = none. */
+    static int noteFor(Settings setting, boolean saved) {
+        if (!saved) {
+            return TerminalModeIds.POPUPS_NOTE[TerminalModeIds.NOT_SAVED];
+        }
+        if (setting.effect == Settings.MMI_RESTART) {
+            return TerminalModeIds.POPUPS_NOTE[TerminalModeIds.MMI_RESTART_NOTE];
+        }
+        if (setting.effect == Settings.NEXT_PLUG) {
+            return TerminalModeIds.POPUPS_NOTE[TerminalModeIds.NEXT_PLUG_NOTE];
+        }
+        return 0;
     }
 
     /* Bound to the action row as stock binds its action rows (Connection manager's drawer, model 2500340):
