@@ -5,6 +5,7 @@ package com.mhi2.settings.mount.terminalmode;
 import com.mhi2.settings.Log;
 import com.mhi2.settings.Settings;
 import com.mhi2.settings.mount.HmiLanguage;
+import com.mhi2.settings.mount.MenuRows;
 import com.mhi2.settings.store.FlagStore;
 import de.audi.atip.base.IFrameworkAccess;
 import de.audi.atip.hmi.view.AbstractScreenFactory;
@@ -162,7 +163,7 @@ public class TerminalModeScreenFactoryExt extends TerminalModeScreenFactory {
     }
 
     private void addEntryRow(Screen screen) {
-        MenuItemController stock = findItemWithEvent((AbstractWidget)screen, TerminalModeIds.EVENT_TO_CONNECTION_MANAGER);
+        MenuItemController stock = MenuRows.withEvent((AbstractWidget)screen, TerminalModeIds.EVENT_TO_CONNECTION_MANAGER);
         if (stock == null) {
             throw new IllegalStateException("row with event " + TerminalModeIds.EVENT_TO_CONNECTION_MANAGER + " not found");
         }
@@ -171,27 +172,6 @@ public class TerminalModeScreenFactoryExt extends TerminalModeScreenFactory {
             TerminalModeIds.INTERNAL_ENTRY_ROW);
         menu.addWithPosition(row, menu.getChildren().indexOf(stock) + 1);
         log("row added to the no-device screen");
-    }
-
-    private static MenuItemController findItemWithEvent(AbstractWidget widget, int event) {
-        if (widget instanceof MenuItemController && widget.getEvent() == event
-                && widget.getParent() instanceof MenuController) {
-            return (MenuItemController)widget;
-        }
-        List children = widget.getChildren();
-        if (children == null) {
-            return null;
-        }
-        for (int i = 0; i < children.size(); i++) {
-            Object child = children.get(i);
-            if (child instanceof AbstractWidget) {
-                MenuItemController found = findItemWithEvent((AbstractWidget)child, event);
-                if (found != null) {
-                    return found;
-                }
-            }
-        }
-        return null;
     }
 
     /* As the stock "Switch to connection manager" row. */

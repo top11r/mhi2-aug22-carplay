@@ -63,6 +63,21 @@ public final class TerminalModeIds {
     public static final int HK_RETURN = 1741;
     public static final int JS_FASTBACK = 1742;
 
+    /* Where the settings were opened from, for the log (Java 1.4: no enum). */
+    public static final String FROM_SMARTPHONE_INTERFACE = "smartphone interface";
+    public static final String FROM_CONNECTION_MANAGER = "connection manager";
+
+    /* Label of the exported settings composite; Connection manager requests it by this name. */
+    public static final String EXPORT = "mmiCarPlaySettings";
+
+    /* As Sound's exported "toneSystem": composite flags; its ENTER/COMPLETION triggers; target
+     * flags of entering the default child and of ending the composite. */
+    public static final int COMPOSITE_FLAGS = 261;
+    public static final int ENTER = 1;
+    public static final int COMPLETION = 2;
+    public static final int TARGET_DEFAULT = 64;
+    public static final int TARGET_END = 32;
+
     /* Transition.ACTION_FLAG; Transition target flags as stock forward/back. */
     public static final int TRANS_ACTION = 8;
     public static final int TARGET_FORWARD = 72;

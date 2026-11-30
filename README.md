@@ -101,8 +101,17 @@ Running the installer again upgrades in place and keeps the settings chosen in t
 
 ## Settings
 
-**MENU → Audi smartphone interface → Switch to CarPlay settings**, with no phone
-connected. Settings are changed in the car, not by the installer.
+Two ways in, to the same menu:
+
+- **MENU → Settings → Connection manager**, right control button (options) → **CarPlay
+  settings**: at any time, also while CarPlay is running.
+- **MENU → Audi smartphone interface → Switch to CarPlay settings**, with no phone
+  connected.
+
+Settings are changed in the car, not by the installer. The menu replaces the stock
+`Activator` classes of the Audi smartphone interface and of Connection manager, so it
+does not work together with another mod that replaces them; `install.sh` stops on
+unknown jars.
 
 | Row | Default | Takes effect |
 |---|---|---|

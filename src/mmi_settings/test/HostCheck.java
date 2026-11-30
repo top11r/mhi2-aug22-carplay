@@ -2,6 +2,8 @@
 // Copyright (C) 2026 top11r
 
 import com.mhi2.settings.Settings;
+import com.mhi2.settings.mount.connectivity.ConnectivityIds;
+import com.mhi2.settings.mount.connectivity.ConnectivitySMMExt;
 import com.mhi2.settings.mount.terminalmode.TerminalModeIds;
 import com.mhi2.settings.mount.terminalmode.TerminalModeModelBankExt;
 import com.mhi2.settings.mount.terminalmode.TerminalModeSMMExt;
@@ -34,6 +36,9 @@ public class HostCheck {
             check(events.contains(new Integer(TerminalModeIds.EVENTS_OPEN[i])), "event " + TerminalModeIds.EVENTS_OPEN[i] + " is a trigger");
         }
 
+        exported(tm);
+        connectionManager(smm(ConnectivitySMMExt.class));
+
         Object stock = new de.audi.atip.model.TerminalModeModelBank();
         Object ours = new TerminalModeModelBankExt();
         Field models = de.audi.atip.hmi.model.AbstractModelBank.class.getDeclaredField("models");
@@ -61,6 +66,77 @@ public class HostCheck {
 
         System.out.println("host check: " + (failures == 0 ? "ok" : failures + " failed"));
         System.exit(failures == 0 ? 0 : 1);
+    }
+
+    /* The settings composite Connection manager includes: exported, top level, ENTER to the main
+     * settings screen, COMPLETION and Back end it; its main state opens the submenus. */
+    private static void exported(Object tm) throws Exception {
+        String[] labels = (String[])get(tm, "extStateLabelList");
+        int at = -1;
+        for (int i = 0; i < labels.length; i++) {
+            if (TerminalModeIds.EXPORT.equals(labels[i])) {
+                at = i;
+            }
+        }
+        check(at >= 0, "'" + TerminalModeIds.EXPORT + "' is exported");
+        if (at < 0) {
+            return;
+        }
+        int base = TerminalModeIds.MODULE * 100000;
+        int composite = ((int[])get(tm, "extStateIDList"))[at];
+        int c = composite - base;
+        check(((int[])get(tm, "stateSuperstateList"))[c] == -10 && ((int[])get(tm, "stateFlagList"))[c] == TerminalModeIds.COMPOSITE_FLAGS,
+            "composite " + composite + " is top level with the flags of toneSystem");
+        int main = target(tm, base, composite, TerminalModeIds.ENTER);
+        check(main >= base && ((int[])get(tm, "stateDHSList"))[main - base] == TerminalModeIds.SCREENS[Settings.SCREEN_MAIN]
+            && ((int[])get(tm, "stateSuperstateList"))[main - base] == composite, "ENTER leads to the settings screen inside the composite");
+        check(target(tm, base, composite, TerminalModeIds.COMPLETION) == -10, "COMPLETION ends the composite");
+        check(target(tm, base, composite, TerminalModeIds.HK_RETURN) == composite, "Back ends the composite");
+        for (int screen = Settings.SCREEN_ROUTE_GUIDANCE; screen <= Settings.SCREEN_COCKPIT_MAP; screen++) {
+            int sub = target(tm, base, main, TerminalModeIds.EVENTS_OPEN[screen]);
+            check(sub >= base && ((int[])get(tm, "stateDHSList"))[sub - base] == TerminalModeIds.SCREENS[screen]
+                && target(tm, base, sub, TerminalModeIds.HK_RETURN) == main, "screen " + screen + " opens from and backs to the composite's main");
+        }
+    }
+
+    /* Connection manager: our row's event leads to an include slot that requests the composite
+     * and completes as the sound settings slot does. */
+    private static void connectionManager(Object cm) throws Exception {
+        int base = ConnectivityIds.MODULE * 100000;
+        int slot = target(cm, base, ConnectivityIds.CONNECTIVITY_CENTER, ConnectivityIds.EVENT_OPEN);
+        check(slot >= base, "connectivityCenter has a transition on " + ConnectivityIds.EVENT_OPEN);
+        if (slot < base) {
+            return;
+        }
+        wired(cm, ConnectivityIds.MODULE, slot);
+        check(((int[])get(cm, "stateFlagList"))[slot - base] == ConnectivityIds.SLOT_FLAGS, "state " + slot + " is an include slot");
+        String[] requested = (String[])get(cm, "reqExtStateLabelList");
+        int enter = target(cm, base, slot, ConnectivityIds.ENTER);
+        check(enter < 0 && TerminalModeIds.EXPORT.equals(requested[-enter]), "slot ENTER requests '" + TerminalModeIds.EXPORT + "'");
+        int[] slots = (int[])get(cm, "incSlotList");
+        int[] included = (int[])get(cm, "incSlotStateIDList");
+        int i = slots.length - 1;
+        check(slots[i] == slot && included[i] == enter, "slot " + slot + " is in the include table");
+        int soundSlot = target(cm, base, ConnectivityIds.CONNECTIVITY_CENTER, ConnectivityIds.EVENT_SOUND_SETTINGS);
+        check(out(cm, base, slot, ConnectivityIds.COMPLETION) == out(cm, base, soundSlot, ConnectivityIds.COMPLETION),
+            "slot completes as the sound settings slot");
+    }
+
+    /* The transition a state takes on an event; -1 if none. */
+    private static int out(Object smm, int base, int state, int event) throws Exception {
+        int[] events = ((int[][])get(smm, "stateTriggerEventList"))[state - base];
+        for (int i = 0; events != null && i < events.length; i++) {
+            if (events[i] == event) {
+                return ((int[][])get(smm, "stateOutTransList"))[state - base][i];
+            }
+        }
+        return -1;
+    }
+
+    /* The first target of that transition; Integer.MIN_VALUE if none. */
+    private static int target(Object smm, int base, int state, int event) throws Exception {
+        int t = out(smm, base, state, event);
+        return t < 0 ? Integer.MIN_VALUE : ((int[][])get(smm, "transTrgtStateList"))[t - base][0];
     }
 
     /* Every trigger of the states from `first` on leads to a transition we added, whose targets are states or labels. */

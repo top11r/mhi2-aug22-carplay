@@ -4,6 +4,13 @@ Each release is on the [Releases](https://github.com/top11r/mhi2-aug22-carplay/r
 page, with a ready-made SD card archive. The history of the project this build is based
 on is in [chefranov's changelog](https://github.com/chefranov/mhi2-au37x-carplay/blob/main/CHANGELOG.md).
 
+## Unreleased
+
+- **CarPlay settings from Connection manager, also while CarPlay is running.** MENU →
+  Settings → Connection manager, right control button (options) → *CarPlay settings*
+  opens the same menu as MENU → Audi smartphone interface, which is only reachable with
+  no phone connected.
+
 ## k3346-v1.4.0 — 2026-11-27
 
 The approach bar and the head-up display's arrow, parking sensors on by default and the
