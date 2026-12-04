@@ -3,12 +3,14 @@
 package com.mhi2.settings.store;
 
 import com.mhi2.settings.Log;
+import com.mhi2.settings.Settings;
 import java.io.File;
 import java.io.FileOutputStream;
 
 /*
  * Settings are the flag files in /mnt/app that the modules read (design D4).
- * Reading is File.exists(). A change is written directly when /mnt/app is
+ * Reading is File.exists(), or a key of the cockpit map address for a
+ * parameter row. A change is written directly when /mnt/app is
  * already writable (altscreen_sup.sh opens it for a CarPlay session);
  * otherwise /mnt/app is remounted read-write for that one create/delete and
  * read-only again right after. The mount is left as it was found. Writes run
@@ -65,20 +67,20 @@ public final class FlagStore {
         }
     }
 
-    /* A text setting (design D1/D2 of add-cockpit-eta-option): set = every file holds exactly its text. */
-    public static boolean holdsAll(String[] names, String[] texts) {
-        return holdsAll(new File(DIR), names, texts);
+    /* A parameter row (add-cockpit-url-options D2): the file's address holds key=yes or key=1. */
+    public static boolean paramSet(String file, String key) {
+        return paramSet(new File(DIR), file, key);
     }
 
-    /* Writes every file's text (present) or deletes the files that hold it (absent: a file with other
-     * text, written by hand, is left), in one remount; done is told holdsAll() afterwards. */
-    public static void setTexts(final String[] names, final String[] texts, final boolean present, final Done done) {
+    /* Ticks (on) or unticks the row's key in its view's file and keeps the other view's file in step
+     * (D3), in one remount; done is told paramSet() afterwards. */
+    public static void setParam(final String file, final String key, final boolean on, final Done done) {
         Commands.submit(new Runnable() {
             public void run() {
-                writeTexts(new File(DIR), names, texts, present);
-                boolean now = holdsAll(names, texts);
-                Log.log("flags: " + names[0] + (now ? " set" : " not set")
-                    + (now == present ? "" : " - write failed, wanted " + (present ? "set" : "not set")));
+                writeParam(new File(DIR), file, key, on);
+                boolean now = paramSet(file, key);
+                Log.log("flags: " + file + " " + key + (now ? " set" : " not set")
+                    + (now == on ? "" : " - write failed, wanted " + (on ? "set" : "not set")));
                 if (done != null) {
                     done.written(now);
                 }
@@ -86,86 +88,262 @@ public final class FlagStore {
         });
     }
 
-    static boolean holdsAll(File dir, String[] names, String[] texts) {
-        for (int i = 0; i < names.length; i++) {
-            if (!holds(new File(dir, names[i]), texts[i])) {
-                return false;
-            }
-        }
-        return true;
+    static boolean paramSet(File dir, String file, String key) {
+        String value = value(address(dir, file), key);
+        return "yes".equals(value) || "1".equals(value);
     }
 
-    static void writeTexts(File dir, String[] names, String[] texts, boolean present) {
-        if (textsDone(dir, names, texts, present) || changeTexts(dir, names, texts, present)) {
+    /* D3: the key is yes in a view whose row is ticked, no in a view whose row is not while the other
+     * one is (iOS keeps a missing key from the other view), absent while neither is. */
+    static void writeParam(File dir, String file, String key, boolean on) {
+        String[] names = {Settings.URL_FILE, Settings.URL_SMALL_FILE};
+        boolean big = names[0].equals(file) ? on : paramSet(dir, names[0], key);
+        boolean small = names[1].equals(file) ? on : paramSet(dir, names[1], key);
+        String[] wanted = {big ? "yes" : small ? "no" : null, small ? "yes" : big ? "no" : null};
+        writeKeys(dir, names, key, wanted, false);
+    }
+
+    /* A combo row: the index in values of the key's value in the file (case ignored, as iOS reads it);
+     * 0 (the first choice, null = no key) for a missing key or a value not in the list. */
+    public static int choice(String file, String key, String[] values) {
+        return choice(new File(DIR), file, key, values);
+    }
+
+    static int choice(File dir, String file, String key, String[] values) {
+        String value = choiceValue(address(dir, file), key);
+        for (int i = 0; value != null && i < values.length; i++) {
+            if (values[i] != null && values[i].toLowerCase().equals(value)) {
+                return i;
+            }
+        }
+        return 0;
+    }
+
+    /* Sets the key to value (null removes it) in the one file; done is told whether it holds it after. */
+    public static void setChoice(final String file, final String key, final String value, final Done done) {
+        Commands.submit(new Runnable() {
+            public void run() {
+                writeKeys(new File(DIR), new String[] {file}, key, new String[] {value}, true);
+                String now = choiceValue(address(new File(DIR), file), key);
+                boolean ok = value == null ? now == null : value.toLowerCase().equals(now);
+                Log.log("flags: " + file + " " + key + "=" + now + (ok ? "" : " - write failed, wanted " + value));
+                if (done != null) {
+                    done.written(ok);
+                }
+            }
+        });
+    }
+
+    /* What a combo row reads: a display row Settings.MAP_ONLY on the map-only path (or a hand-written
+     * mapsPresentation=map), else null; any other row the key's value. */
+    static String choiceValue(String address, String key) {
+        if (!Settings.DISPLAY.equals(key) || address == null) {
+            return value(address, key);
+        }
+        int query = address.indexOf('?');
+        String path = query < 0 ? address : address.substring(0, query);
+        return path.endsWith("/map") || "map".equals(value(address, "mapsPresentation")) ? Settings.MAP_ONLY : null;
+    }
+
+    /* Each file whose key is not as wanted gets it, remounting /mnt/app once if needed. exact: the value
+     * itself must match; else a boolean key, where 1/0 already mean yes/no and other values stay. */
+    private static void writeKeys(File dir, String[] names, String key, String[] wanted, boolean exact) {
+        if (changeParams(dir, names, key, wanted, exact)) {
             return;
         }
         if (Commands.run(new String[] {MOUNT, "-uw", DIR}) != 0) {
-            Log.log("flags: " + DIR + " cannot be remounted, " + names[0] + " not changed");
+            Log.log("flags: " + DIR + " cannot be remounted, " + key + " not changed");
             return;
         }
         try {
-            if (!changeTexts(dir, names, texts, present)) {
-                Log.log("flags: " + names[0] + " not changed although " + DIR + " was remounted");
+            if (!changeParams(dir, names, key, wanted, exact)) {
+                Log.log("flags: " + key + " not changed although " + DIR + " was remounted");
             }
         } finally {
             readOnly();
         }
     }
 
-    /* Nothing to do: all files hold their text (present), or none does (absent). */
-    private static boolean textsDone(File dir, String[] names, String[] texts, boolean present) {
+    /* false at the first file that cannot be written. */
+    private static boolean changeParams(File dir, String[] names, String key, String[] wanted, boolean exact) {
         for (int i = 0; i < names.length; i++) {
-            if (holds(new File(dir, names[i]), texts[i]) != present) {
+            String value = exact ? choiceValue(address(dir, names[i]), key) : value(address(dir, names[i]), key);
+            boolean same = exact ? (wanted[i] == null ? value == null : wanted[i].toLowerCase().equals(value))
+                : inStep(value, wanted[i]);
+            if (!same && !(exact ? changeChoice(dir, names[i], key, wanted[i]) : changeParam(dir, names[i], key, wanted[i]))) {
                 return false;
             }
         }
-        return true;
+        return !"showETA".equals(key) || areasInStep(dir);
     }
 
-    private static boolean changeTexts(File dir, String[] names, String[] texts, boolean present) {
-        for (int i = 0; i < names.length; i++) {
-            File file = new File(dir, names[i]);
-            try {
-                if (present) {
-                    if (!holds(file, texts[i])) {
-                        FileOutputStream out = new FileOutputStream(file);
-                        try {
-                            out.write(texts[i].getBytes("UTF-8"));
-                        } finally {
-                            out.close();
-                        }
-                    }
-                } else if (holds(file, texts[i]) && !file.delete()) {
-                    return false;
-                }
-            } catch (Throwable t) {
-                return false;
-            }
+    /* The key already means what wanted says: yes/1 for "yes", no/0 for "no", neither for absent (a
+     * value we do not write, such as user, stays). */
+    private static boolean inStep(String value, String wanted) {
+        boolean on = "yes".equals(value) || "1".equals(value);
+        boolean off = "no".equals(value) || "0".equals(value);
+        return "yes".equals(wanted) ? on : "no".equals(wanted) ? off : !on && !off;
+    }
+
+    /* The address the hook sends from this file: its first line, trimmed, if it starts with "maps:" (the
+     * hook's own test), else null (the hook sends its built-in path). */
+    static String address(File dir, String name) {
+        String text = text(dir, name);
+        if (text == null) {
+            return null;
         }
-        return true;
+        int end = text.indexOf('\n');
+        String line = (end < 0 ? text : text.substring(0, end)).trim();
+        return line.startsWith("maps:") ? line : null;
     }
 
-    private static boolean holds(File file, String text) {
+    /* The whole file as text; null if absent or unreadable. */
+    private static String text(File dir, String name) {
+        File file = new File(dir, name);
         try {
-            byte[] want = text.getBytes("UTF-8");
-            if (file.length() != want.length) {
-                return false;
+            if (!file.exists()) {
+                return null;
             }
-            byte[] have = new byte[want.length];
+            byte[] all = new byte[(int)file.length()];
             java.io.FileInputStream in = new java.io.FileInputStream(file);
             try {
                 int at = 0;
-                while (at < have.length) {
-                    int n = in.read(have, at, have.length - at);
+                while (at < all.length) {
+                    int n = in.read(all, at, all.length - at);
                     if (n < 0) {
-                        return false;
+                        break;
                     }
                     at += n;
                 }
             } finally {
                 in.close();
             }
-            return java.util.Arrays.equals(have, want);
+            return new String(all, "UTF-8");
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /* Sport and Classic with the arrival time: their safe areas higher (Settings.SMALL_ETA_AREAS); without
+     * it the file goes. A file with other text is hand-written and stays. false if it cannot be written. */
+    private static boolean areasInStep(File dir) {
+        String text = text(dir, Settings.AREAS_FILE);
+        boolean ours = Settings.SMALL_ETA_AREAS.equals(text);
+        if (paramSet(dir, Settings.URL_SMALL_FILE, "showETA")) {
+            return ours || text != null || writeText(dir, Settings.AREAS_FILE, Settings.SMALL_ETA_AREAS);
+        }
+        return !ours || new File(dir, Settings.AREAS_FILE).delete();
+    }
+
+    /* The key's value, lowercased as iOS reads it; "" for a key without "="; null if absent. */
+    static String value(String address, String key) {
+        String[] pairs = pairs(address);
+        for (int i = 0; i < pairs.length; i++) {
+            int eq = pairs[i].indexOf('=');
+            if ((eq < 0 ? pairs[i] : pairs[i].substring(0, eq)).equals(key)) {
+                return eq < 0 ? "" : pairs[i].substring(eq + 1).toLowerCase();
+            }
+        }
+        return null;
+    }
+
+    /* The address with key=value in place of the key's pair (at the end if absent); value null removes
+     * it. The path and the other pairs keep their order (D3). */
+    static String withParam(String address, String key, String value) {
+        int query = address.indexOf('?');
+        String path = query < 0 ? address : address.substring(0, query);
+        String[] pairs = pairs(address);
+        StringBuffer kept = new StringBuffer();
+        boolean placed = value == null;
+        for (int i = 0; i < pairs.length; i++) {
+            int eq = pairs[i].indexOf('=');
+            boolean ours = (eq < 0 ? pairs[i] : pairs[i].substring(0, eq)).equals(key);
+            if (pairs[i].length() == 0 || (ours && placed)) {
+                continue;
+            }
+            kept.append(kept.length() == 0 ? "" : "&").append(ours ? key + "=" + value : pairs[i]);
+            placed |= ours;
+        }
+        if (!placed) {
+            kept.append(kept.length() == 0 ? "" : "&").append(key + "=" + value);
+        }
+        return kept.length() == 0 ? path : path + "?" + kept;
+    }
+
+    /* The address's key=value pairs. Not String.split: the unit's J9 (Foundation 1.1) has no regex and
+     * froze the HMI on it (emulator, 2026-12-03). */
+    private static String[] pairs(String address) {
+        int at = address == null ? -1 : address.indexOf('?') + 1;
+        java.util.Vector found = new java.util.Vector();
+        while (at > 0) {
+            int end = address.indexOf('&', at);
+            found.addElement(end < 0 ? address.substring(at) : address.substring(at, end));
+            at = end < 0 ? -1 : end + 1;
+        }
+        String[] all = new String[found.size()];
+        found.copyInto(all);
+        return all;
+    }
+
+    /* value null removes the key. A new altscreen_url_small takes altscreen_url's path (the views show
+     * one app) and starts with Settings.SMALL_LAYOUT; no key left on the built-in path = no file. */
+    private static boolean changeParam(File dir, String name, String key, String value) {
+        String old = address(dir, name);
+        if (old == null) {
+            if (value == null) {
+                return true;
+            }
+            String big = Settings.URL_SMALL_FILE.equals(name) ? address(dir, Settings.URL_FILE) : null;
+            old = big == null ? Settings.URL_PATH : shown(big.substring(0, big.indexOf('?') < 0 ? big.length() : big.indexOf('?')));
+            old += Settings.URL_SMALL_FILE.equals(name) ? "?" + Settings.SMALL_LAYOUT : "";
+        }
+        return writeLine(dir, name, withParam(old, key, value));
+    }
+
+    /* A combo row: value on the key; a display row only the path: Settings.MAP_ONLY = "<path>/map", null =
+     * the path without "/map" and without mapsPresentation. The side is the position row's. */
+    private static boolean changeChoice(File dir, String name, String key, String value) {
+        String old = address(dir, name);
+        if (old == null) {
+            if (value == null) {
+                return true;
+            }
+            old = Settings.URL_PATH;
+        }
+        if (!Settings.DISPLAY.equals(key)) {
+            return writeLine(dir, name, withParam(old, key, value));
+        }
+        int query = old.indexOf('?');
+        String path = shown(query < 0 ? old : old.substring(0, query));
+        boolean mapOnly = Settings.MAP_ONLY.equals(value);
+        return writeLine(dir, name,
+            withParam((mapOnly ? path + "/map" : path) + (query < 0 ? "" : old.substring(query)), "mapsPresentation", null));
+    }
+
+    /* The path without the map-only "/map". */
+    private static String shown(String path) {
+        return path.endsWith("/map") ? path.substring(0, path.length() - 4) : path;
+    }
+
+    /* Writes the address as the file's one line; the hook's built-in address alone = no file. */
+    private static boolean writeLine(File dir, String name, String line) {
+        if (line.equals(Settings.URL_PATH)) {
+            /* nothing left: the hook's built-in address, as before any option */
+            File file = new File(dir, name);
+            return !file.exists() || file.delete();
+        }
+        return writeText(dir, name, line + "\n");
+    }
+
+    private static boolean writeText(File dir, String name, String text) {
+        try {
+            FileOutputStream out = new FileOutputStream(new File(dir, name));
+            try {
+                out.write(text.getBytes("UTF-8"));
+            } finally {
+                out.close();
+            }
+            return true;
         } catch (Throwable t) {
             return false;
         }

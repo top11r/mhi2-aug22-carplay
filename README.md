@@ -125,22 +125,33 @@ unknown jars.
 | Route guidance › End MMI route when CarPlay navigates | on | next phone plug |
 | Virtual cockpit map › CarPlay map in virtual cockpit | on | within 1 s (also the roller long press) |
 | Virtual cockpit map › Offer map to wireless adapters | off | next phone plug |
-| Virtual cockpit map › Phone's arrival time in cockpit map (see below) | off | next phone plug |
+| Virtual cockpit map › Infotainment view › Display, Turn card position, Arrival time, Compass, Speed limit sign (see below) | map and turn card, automatic, off | next view change or phone plug |
+| Virtual cockpit map › Sport and Classic views › Display, Arrival time, Compass, Speed limit sign (see below) | map and turn card, off | next view change or phone plug |
 | Phone tab in virtual cockpit (off: the stock phone tab during CarPlay) | on | next phone plug |
 | Restart CarPlay | – | restarts the CarPlay services; plug the iPhone in again |
 
 The first install sets these defaults; later installs keep what was chosen in the car.
 
-**Phone's arrival time in cockpit map** is for Waze, which sends no route guidance, so
-the cockpit has no arrival time of its own. Ticked, the iPhone draws its arrival time
-into the CarPlay map, and the cockpit's street box stays empty while the CarPlay map is in
-the cockpit: in Sport and Classic the arrival time sits inside that box. The box stays empty
-with Apple Maps and Google Maps too: the cockpit's own line there ("20:44 | 21 min |
-18 km") gives way to the phone's arrival time in the map, so it shows once. With the car's
-own map in the cockpit the street name shows as usual. The row writes
-`/mnt/app/altscreen_url`, `/mnt/app/altscreen_areas` and the empty
-`/mnt/app/rgd_blank_street`; if you wrote one of them by hand, the row shows unticked and
-leaves it alone until you tick it, which replaces them.
+**Infotainment view** and **Sport and Classic views** set what the iPhone draws in the
+cockpit map, each view on its own:
+
+- **Display**: *Map and turn card*, or *Map only* (no turn card; the arrival time, if
+  ticked, moves to the centre). Works with Apple Maps and Waze.
+- **Turn card position** (Infotainment view only): *Automatic*, *Top*, *Left* or *Right*.
+  In Sport and Classic the card is always on top.
+- **Arrival time**, **Compass**, **Speed limit sign**: the phone draws them into the map.
+  Arrival time is mostly for Waze, which sends no route guidance of its own. *Speed limit
+  sign* shows the sign even with the iPhone's own Speed Limit switch off. On iOS 27 in our
+  car, the compass and the speed limit sign have not shown yet.
+- **Arrival time in Sport and Classic** also moves those views' map area up a little, so
+  the arrival time clears the cockpit's street name. Unlike the other options, this move
+  applies at the next phone plug only.
+
+The views write `/mnt/app/altscreen_url` (Infotainment) and `/mnt/app/altscreen_url_small`
+(Sport and Classic), and the Sport and Classic arrival time writes `/mnt/app/altscreen_areas`.
+Options a file already holds by hand are shown and kept; an areas file written by hand is
+left alone. **If a change doesn't show** while a route runs in Apple Maps, restart the
+route: Apple Maps keeps the cockpit layout of a running route, also across a replug.
 
 The menu follows the MMI's language: English, and Ukrainian when the
 [Ukrainian localization package](https://github.com/yety-ua/mhi2-ukrainian-localization)
