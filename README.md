@@ -149,7 +149,8 @@ the card on top):
   both here and in the iPhone's Apple Maps settings.
 - **Arrival time in Sport and Classic** also moves those views' map area up a little, so
   the arrival time clears the cockpit's street name. Unlike the other options, this move
-  applies at the next phone plug only.
+  applies at the next phone plug only. Known issue: with Google Maps, long street names
+  don't fit in the small map when the arrival time is on there.
 
 The views write `/mnt/app/altscreen_url` (Infotainment) and `/mnt/app/altscreen_url_small`
 (Sport and Classic), and the Sport and Classic arrival time writes `/mnt/app/altscreen_areas`.
