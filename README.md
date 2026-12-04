@@ -22,6 +22,8 @@ what was tested on that firmware.
 | | |
 |---|---|
 | ![Route guidance in the maneuver tile](docs/rgi.jpg) | **Route guidance**: CarPlay turn-by-turn maneuvers in the cockpit's maneuver tile: the arrow, the distance, the street and lane guidance, drawn live. The arrow fills blue as the turn gets closer. Cars with a head-up display show the maneuver arrow there too. Works with Apple Maps and Google Maps. |
+| ![Infotainment view: turn card on top, arrival time and speed limit sign](docs/cockpit-infotainment.jpg) | **Each view its own map**: the Infotainment view and the Sport and Classic views are set up separately in the car's menu: map with turn card or map only, the turn card on top, left, right or placed by the phone, and the arrival time, compass and speed limit sign switched on per view. Here: the Infotainment view with the card on top, the arrival time and the speed limit sign. |
+| ![Sport view: compact map with the turn card and speed limit sign beside the rev counter](docs/cockpit-sport.jpg) | **Sport and Classic**: the same choices for the smaller map, which keeps its card on top and moves up a little when it shows the arrival time, clear of the cockpit's street name. Changes show at the next view change, no replug. |
 | ![Album art on the now-playing widget](docs/coverart.jpg) | **Album art**: CarPlay artwork on the cockpit's now-playing widget. |
 
 - **CarPlay map in the Virtual Cockpit** (above): the phone's navigation map (Apple
@@ -133,7 +135,9 @@ unknown jars.
 The first install sets these defaults; later installs keep what was chosen in the car.
 
 **Infotainment view** and **Sport and Classic views** set what the iPhone draws in the
-cockpit map, each view on its own:
+cockpit map, each view on its own, so the big map and the small one can look completely
+different (for example: big map without a card but with the arrival time, small map with
+the card on top):
 
 - **Display**: *Map and turn card*, or *Map only* (no turn card; the arrival time, if
   ticked, moves to the centre). Works with Apple Maps and Waze.
