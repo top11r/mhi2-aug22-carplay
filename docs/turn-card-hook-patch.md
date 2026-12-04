@@ -19,8 +19,10 @@ On a view swap (view loop `fcn.0000f9b0`, after `updateViewArea`, `[sp,0x44]` = 
    for the big view, `/mnt/app/altscreen_url_small` for Sport and Classic. Every later address
    read (connect, `suggestUI`, back-to-phone, no-frames) uses the current view's file.
 2. Address = `e2e8()`. Small file missing → big file. No file → stop (as before the patch).
-3. If the view loop already showed a `suggestUI` address (`[sp,0xe0]`) and it differs: copy the
-   address there (back-to-phone resends that copy) and send `showUI` + `forceKeyFrame`.
+3. If the `suggestUI` snapshot (`0x219d00`, 0x200 bytes) is not empty and differs: copy the
+   address there and send `showUI` + `forceKeyFrame`. The view loop copies the snapshot into its
+   stack buffer (`sp+0xe0`, also its `stat()` buffer) right before its own `suggestUI` and
+   back-to-phone `showUI`s, so they resend the current view's address. Same address: nothing sent.
 4. Back to the loop head 0xfe48. Registers used: r0–r5, lr (r4 reloaded, r5 dead there).
 
 0xfaa8 makes the loop start with last index -1, so every session runs this once on its first
@@ -33,9 +35,9 @@ pass and drops the path left by the previous session.
 0x0000faa8      0010e0e3       mvn r1, 0
 0x0001013c      ceeeffea       b sym.stbi_load_from_callbacks
 ;-- stbi_load_from_callbacks:
-0x0000bc7c      70409fe5       ldr r4, [0x0000bcf4]
+0x0000bc7c      60409fe5       ldr r4, [0x0000bce4]
 0x0000bc80      04408fe0       add r4, pc, r4
-0x0000bc84      6c509fe5       ldr r5, [0x0000bcf8]
+0x0000bc84      5c509fe5       ldr r5, [0x0000bce8]
 0x0000bc88      05508fe0       add r5, pc, r5
 0x0000bc8c      44009de5       ldr r0, [sp, 0x44]
 0x0000bc90      000050e3       cmp r0, 0
@@ -47,39 +49,42 @@ pass and drops the path left by the previous session.
 0x0000bca8      0600001a       bne 0xbcc8
 0x0000bcac      000094e5       ldr r0, [r4]
 0x0000bcb0      050050e1       cmp r0, r5
-0x0000bcb4      7d00000a       beq 0xbeb0
+0x0000bcb4      8200000a       beq 0xbec4
 0x0000bcb8      005084e5       str r5, [r4]
 0x0000bcbc      890900eb       bl 0xe2e8
 0x0000bcc0      000050e3       cmp r0, 0
-0x0000bcc4      7900000a       beq 0xbeb0
+0x0000bcc4      7e00000a       beq 0xbec4
 0x0000bcc8      0050a0e1       mov r5, r0
-0x0000bccc      e0408de2       add r4, sp, 0xe0
-0x0000bcd0      0000d4e5       ldrb r0, [r4]
-0x0000bcd4      000050e3       cmp r0, 0
-0x0000bcd8      7400000a       beq 0xbeb0
-0x0000bcdc      0400a0e1       mov r0, r4
-0x0000bce0      0510a0e1       mov r1, r5
-0x0000bce4      0dd9ffeb       bl sym.imp.strcmp
-0x0000bce8      000050e3       cmp r0, 0
-0x0000bcec      6f00000a       beq 0xbeb0
-0x0000bcf0      610000ea       b 0xbe7c
-0x0000bcf4      e0e22000       eoreq lr, r0, r0, ror 5
-0x0000bcf8      b4010000       strheq r0, [r0], -r4
+0x0000bccc      18409fe5       ldr r4, [0x0000bcec]
+0x0000bcd0      04408fe0       add r4, pc, r4
+0x0000bcd4      0000d4e5       ldrb r0, [r4]
+0x0000bcd8      000050e3       cmp r0, 0
+0x0000bcdc      7800000a       beq 0xbec4
+0x0000bce0      650000ea       b 0xbe7c
+0x0000bce4      e0e22000       eoreq lr, r0, r0, ror 5
+0x0000bce8      b4010000       strheq r0, [r0], -r4
+0x0000bcec      28e02000       eoreq lr, r0, r8, lsr 32
 /mnt/app/altscreen_url
 /mnt/app/altscreen_url_small
 0x0000be7c      0400a0e1       mov r0, r4
 0x0000be80      0510a0e1       mov r1, r5
-0x0000be84      dcd7ffeb       bl sym.imp.strcpy
-0x0000be88      20009de5       ldr r0, [sp, 0x20]
-0x0000be8c      20109fe5       ldr r1, [0x0000beb4]
-0x0000be90      01108fe0       add r1, pc, r1
-0x0000be94      0420a0e1       mov r2, r4
-0x0000be98      200700eb       bl 0xdb20
+0x0000be84      a5d8ffeb       bl sym.imp.strcmp
+0x0000be88      000050e3       cmp r0, 0
+0x0000be8c      0c00000a       beq 0xbec4
+0x0000be90      0400a0e1       mov r0, r4
+0x0000be94      0510a0e1       mov r1, r5
+0x0000be98      d7d7ffeb       bl sym.imp.strcpy
 0x0000be9c      20009de5       ldr r0, [sp, 0x20]
-0x0000bea0      10109fe5       ldr r1, [0x0000beb8]
+0x0000bea0      20109fe5       ldr r1, [0x0000bec8]
 0x0000bea4      01108fe0       add r1, pc, r1
-0x0000bea8      0020a0e3       mov r2, 0
+0x0000bea8      0420a0e1       mov r2, r4
 0x0000beac      1b0700eb       bl 0xdb20
-0x0000beb4      40c20000       andeq ip, r0, r0, asr 4
-0x0000beb8      c4ba0000       andeq fp, r0, r4, asr 21
+0x0000beb0      20009de5       ldr r0, [sp, 0x20]
+0x0000beb4      10109fe5       ldr r1, [0x0000becc]
+0x0000beb8      01108fe0       add r1, pc, r1
+0x0000bebc      0020a0e3       mov r2, 0
+0x0000bec0      160700eb       bl 0xdb20
+0x0000bec4      df0f00ea       b 0xfe48
+0x0000bec8      2cc20000       andeq ip, r0, ip, lsr 4
+0x0000becc      b0ba0000       strheq fp, [r0], -r0
 ```
