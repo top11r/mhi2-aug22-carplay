@@ -4,7 +4,10 @@ Each release is on the [Releases](https://github.com/top11r/mhi2-aug22-carplay/r
 page, with a ready-made SD card archive. The history of the project this build is based
 on is in [chefranov's changelog](https://github.com/chefranov/mhi2-au37x-carplay/blob/main/CHANGELOG.md).
 
-## Unreleased
+## k3346-v1.6.0 — 2026-12-04
+
+The cockpit map set up for each view on its own: map with or without the turn card, where
+the card sits, and the arrival time, compass and speed limit sign; based on k3346-v1.5.0.
 
 - **The cockpit map's options for each view.** *Virtual cockpit map › Infotainment view*
   and *› Sport and Classic views* each have *Display* (map and turn card, or map only),
@@ -17,6 +20,11 @@ on is in [chefranov's changelog](https://github.com/chefranov/mhi2-au37x-carplay
 - **Changes apply at the next view change.** The cockpit map now sends each view's own
   address when the view changes, so a setting changed while CarPlay runs shows when you
   next switch the view, without a replug (the Sport and Classic move: at the next plug).
+- **Good to know.** Compass and speed limit sign show with Apple Maps only, and only when
+  they are switched on in the iPhone's Maps settings too. With Google Maps, long street
+  names don't fit in the Sport and Classic map when the phone's *Arrival time* is ticked
+  for those views. If a change doesn't show while a route runs, restart the route in the
+  navigation app.
 
 ## k3346-v1.5.0 — 2026-11-30
 
