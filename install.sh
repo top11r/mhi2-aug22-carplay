@@ -818,13 +818,27 @@ if [ "$ALTSCREEN" != "0" ]; then
 
     touch "$ALT_ON" || die "could not create $ALT_ON"
     say "ok: switched on"
+
+    # Sport and Classic: turn card always on top. The hook sends this file's address in
+    # the small views; iOS keeps the card's last side unless one is sent. Kept if the
+    # file already names a side; otherwise added next to what is there.
+    SMALL_URL=/mnt/app/altscreen_url_small
+    line=
+    [ -f "$SMALL_URL" ] && read -r line < "$SMALL_URL"
+    case "$line" in
+        maps:*maneuverLayout=*) ;;
+        maps:*\?*) echo "$line&maneuverLayout=topAligned" > "$SMALL_URL" || die "could not write $SMALL_URL" ;;
+        maps:*) echo "$line?maneuverLayout=topAligned" > "$SMALL_URL" || die "could not write $SMALL_URL" ;;
+        *) echo "maps:/car/instrumentcluster?maneuverLayout=topAligned" > "$SMALL_URL" || die "could not write $SMALL_URL" ;;
+    esac
+    say "ok: turn card on top in the Sport and Classic views ($SMALL_URL)"
 else
     # Left out on purpose (ALTSCREEN=0, or RGI=0 which it rides on): take away
     # whatever an earlier install put there, so nothing of it keeps running.
     if [ -f "$ALT_ON" ] || [ -f "$ALT_RENDER" ] || [ -d "$ALT_SHADER_DIR" ]; then
         say ""
         say "--- CarPlay map in the cluster: removing an earlier install ---"
-        rm -f "$ALT_ON" "$ALT_SUP" "$ALT_RENDER" "$ALT_FORCE" /mnt/app/altscreen_cluster_off
+        rm -f "$ALT_ON" "$ALT_SUP" "$ALT_RENDER" "$ALT_FORCE" /mnt/app/altscreen_cluster_off /mnt/app/altscreen_url_small
         if [ -d "$ALT_SHADER_DIR" ]; then
             rm -f "$ALT_SHADER_DIR"/*.bin 2>/dev/null
             rm -r "$ALT_SHADER_DIR" 2>/dev/null
@@ -848,6 +862,19 @@ else
     touch /mnt/app/rgd_cancel_native || die "could not create /mnt/app/rgd_cancel_native"
     touch "$SETTINGS_STAMP" || die "could not create $SETTINGS_STAMP"
     say "ok: settings set to their defaults; change them in MENU > Audi smartphone interface > CarPlay settings"
+fi
+
+# The earlier "Phone's arrival time" row also wrote a view-area shift and an empty
+# street-box marker; the per-view rows write only the address. Remove both while
+# they hold exactly what that row wrote; hand-written files stay.
+OLD_ETA_AREAS="0 0 1440 540 360 100 720 280
+0 0 1440 540 110 120 380 320
+0 0 1440 540 520 120 400 320"
+if [ -f /mnt/app/altscreen_areas ] && [ "$(cat /mnt/app/altscreen_areas)" = "$OLD_ETA_AREAS" ]; then
+    rm -f /mnt/app/altscreen_areas && say "removed: /mnt/app/altscreen_areas (written by the old arrival-time row)"
+fi
+if [ -f /mnt/app/rgd_blank_street ] && [ ! -s /mnt/app/rgd_blank_street ]; then
+    rm -f /mnt/app/rgd_blank_street && say "removed: /mnt/app/rgd_blank_street (written by the old arrival-time row)"
 fi
 
 # rgd_keep_bap_symbol: while CarPlay's tile owns the cockpit, the jar sends the

@@ -4,6 +4,20 @@ Each release is on the [Releases](https://github.com/top11r/mhi2-aug22-carplay/r
 page, with a ready-made SD card archive. The history of the project this build is based
 on is in [chefranov's changelog](https://github.com/chefranov/mhi2-au37x-carplay/blob/main/CHANGELOG.md).
 
+## Unreleased
+
+- **The cockpit map's options for each view.** *Virtual cockpit map › Infotainment view*
+  and *› Sport and Classic views* each have *Display* (map and turn card, or map only),
+  *Arrival time*, *Compass* and *Speed limit sign*; the Infotainment view also has *Turn
+  card position* (automatic, top, left, right). Sport and Classic keep the card on top.
+  They replace *Phone's arrival time in cockpit map*: an install switches its old view
+  areas and empty street box off, and the arrival time stays ticked in the Infotainment
+  view. With the arrival time in Sport and Classic, those views' map sits a little higher,
+  above the cockpit's street name, which now stays.
+- **Changes apply at the next view change.** The cockpit map now sends each view's own
+  address when the view changes, so a setting changed while CarPlay runs shows when you
+  next switch the view, without a replug (the Sport and Classic move: at the next plug).
+
 ## k3346-v1.5.0 — 2026-11-30
 
 K3344 and K3345 supported, CarPlay settings reachable while CarPlay is running, and

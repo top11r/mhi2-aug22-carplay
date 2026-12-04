@@ -59,86 +59,265 @@ public class HostCheck {
             check(row != null, s.flag + " has a label in en.json");
         }
         int[] fixed = {TerminalModeIds.TEXT_ENTRY_ROW, TerminalModeIds.TEXT_RESTART,
-            TerminalModeIds.TEXTS_NOTE[0], TerminalModeIds.TEXTS_NOTE[1], TerminalModeIds.TEXTS_NOTE[2], TerminalModeIds.TEXTS_NOTE[3], TerminalModeIds.TEXT_SCREENS[0],
-            TerminalModeIds.TEXT_SCREENS[1], TerminalModeIds.TEXT_SCREENS[2]};
-        for (int i = 0; i < fixed.length; i++) {
-            check(text.invoke(null, new Object[] {new Integer(fixed[i])}) != null, "text " + fixed[i]);
+            TerminalModeIds.TEXTS_NOTE[0], TerminalModeIds.TEXTS_NOTE[1], TerminalModeIds.TEXTS_NOTE[2], TerminalModeIds.TEXTS_NOTE[3]};
+        HashSet textIds = new HashSet();
+        for (int i = 0; i < fixed.length + TerminalModeIds.TEXT_SCREENS.length; i++) {
+            int id = i < fixed.length ? fixed[i] : TerminalModeIds.TEXT_SCREENS[i - fixed.length];
+            check(text.invoke(null, new Object[] {new Integer(id)}) != null, "text " + id);
+            check(textIds.add(new Integer(id)) && (id < TerminalModeIds.FIRST_TEXT_SETTING
+                || id >= TerminalModeIds.FIRST_TEXT_HINT + Settings.ALL.length), "text " + id + " is unique");
         }
+        check(TerminalModeIds.FIRST_TEXT_SETTING + Settings.ALL.length <= TerminalModeIds.FIRST_TEXT_HINT, "setting texts end before hints");
+        int screens = TerminalModeIds.SCREENS.length;
+        check(Settings.PARENT.length == screens && TerminalModeIds.EVENTS_OPEN.length == screens
+            && TerminalModeIds.TEXT_SCREENS.length == screens && TerminalModeIds.INTERNAL_SUBMENUS.length == screens,
+            "one parent, event, title and focus id per screen");
         notes();
-        textRow();
+        paramRows();
 
         System.out.println("host check: " + (failures == 0 ? "ok" : failures + " failed"));
         System.exit(failures == 0 ? 0 : 1);
     }
 
-    /* The arrival-time row: after "Offer map to wireless adapters" on the cockpit map screen; ticked
-     * only when both files hold the menu's text; writes both, unticking deletes only the menu's text,
-     * a hand-written file survives; a read-only directory leaves the state unchanged. */
-    private static void textRow() throws Exception {
-        Settings eta = null;
+    /* The cockpit map rows per view (add-cockpit-url-options D1, D3): each owns one key of its view's
+     * file; the key is yes where ticked, no where unticked while the other view is ticked, else absent. */
+    private static void paramRows() throws Exception {
+        String[] keys = {"showETA", "showSpeedLimit", "showCompass"};
+        Settings[][] rows = new Settings[2][3];
         String order = "";
         for (int i = 0; i < Settings.ALL.length; i++) {
-            if (Settings.ALL[i].screen == Settings.SCREEN_COCKPIT_MAP) {
-                order += Settings.ALL[i].flag + " ";
+            Settings s = Settings.ALL[i];
+            if (s.screen >= Settings.SCREEN_COCKPIT_MAP) {
+                order += s.screen + ":" + s.flag + " ";
             }
-            if (Settings.ALL[i].files != null) {
-                eta = Settings.ALL[i];
+            for (int k = 0; s.key != null && k < keys.length; k++) {
+                if (keys[k].equals(s.key)) {
+                    int view = s.screen == Settings.SCREEN_MAP_BIG ? 0 : 1;
+                    rows[view][k] = s;
+                    check(s.file.equals(view == 0 ? Settings.URL_FILE : Settings.URL_SMALL_FILE), s.flag + ": its view's file");
+                }
             }
         }
-        check("altscreen_cluster_off altscreen_force altscreen_url ".equals(order), "cockpit map rows in order: " + order);
-        check(eta != null && eta.effect == Settings.NEXT_PLUG && eta.hintKey() != null, "arrival-time row: next plug, with hint");
-        check(Settings.ETA_URL.equals("maps:/car/instrumentcluster?showETA=yes\n"), "address as tested in the car");
-        String[] lines = Settings.ETA_AREAS.split("\n");
-        check(lines.length == 3 && lines[0].equals("0 0 1440 540 360 100 720 280")
-            && lines[1].equals("0 0 1440 540 110 120 380 320") && lines[2].equals("0 0 1440 540 520 120 400 320"),
-            "areas: big default, Sport and Classic 320 high, 20 px lower");
-        check(eta.files.length == 3 && eta.files[2].equals("rgd_blank_street") && eta.texts[2].length() == 0,
-            "third file: the empty marker rgd_blank_street");
+        check(("2:altscreen_cluster_off 2:altscreen_force 3:altscreen_url 3:altscreen_speed_limit 3:altscreen_compass "
+            + "4:altscreen_small_eta 4:altscreen_small_speed_limit 4:altscreen_small_compass 3:altscreen_display 4:altscreen_small_display 3:altscreen_turn_card ").equals(order),
+            "cockpit map rows: " + order);
+        check(Settings.PARENT[Settings.SCREEN_MAP_BIG] == Settings.SCREEN_COCKPIT_MAP
+            && Settings.PARENT[Settings.SCREEN_MAP_SMALL] == Settings.SCREEN_COCKPIT_MAP, "view submenus on the cockpit map screen");
+        for (int v = 0; v < 2; v++) {
+            check(rows[v][0].effect == Settings.NEXT_PLUG && rows[v][1].effect == Settings.NEXT_PLUG && rows[v][2].effect == Settings.NEXT_PLUG,
+                "view " + v + ": next plug");
+            check(rows[v][0].hintKey() == null && rows[v][1].hintKey() == null && rows[v][2].hintKey() == null,
+                "view " + v + ": no hints (yes forces the sign, design D6)");
+        }
 
         Class store = Class.forName("com.mhi2.settings.store.FlagStore");
-        Method holds = store.getDeclaredMethod("holdsAll", new Class[] {File.class, String[].class, String[].class});
-        Method write = store.getDeclaredMethod("writeTexts", new Class[] {File.class, String[].class, String[].class, boolean.class});
-        holds.setAccessible(true);
+        Method isSet = store.getDeclaredMethod("paramSet", new Class[] {File.class, String.class, String.class});
+        Method write = store.getDeclaredMethod("writeParam", new Class[] {File.class, String.class, String.class, boolean.class});
+        isSet.setAccessible(true);
         write.setAccessible(true);
         File dir = File.createTempFile("mmi_settings", "");
         dir.delete();
         dir.mkdir();
-        File url = new File(dir, eta.files[0]);
-        File areas = new File(dir, eta.files[1]);
-        File blank = new File(dir, eta.files[2]);
-        Object[] files = {eta.files, eta.texts};
+        File big = new File(dir, Settings.URL_FILE);
+        File small = new File(dir, Settings.URL_SMALL_FILE);
+        Object[] st = {dir, isSet, write};
+        Settings eta = rows[0][0];
+        Settings speed = rows[0][1];
+        Settings compass = rows[0][2];
+        Settings smallEta = rows[1][0];
+        Settings smallSpeed = rows[1][1];
+        String root = "maps:/car/instrumentcluster";
 
-        check(!set(holds, dir, files), "nothing written: unticked");
-        write.invoke(null, new Object[] {dir, eta.files, eta.texts, Boolean.TRUE});
-        check(set(holds, dir, files) && read(url).equals(Settings.ETA_URL) && read(areas).equals(Settings.ETA_AREAS)
-            && blank.exists() && blank.length() == 0, "ticked: three files written, the marker empty");
-        blank.delete();
-        check(!set(holds, dir, files), "the two add-cockpit-eta-option files without the marker: unticked");
-        writeFile(blank, "");
-        areas.delete();
-        check(!set(holds, dir, files), "address without areas: unticked");
-        write.invoke(null, new Object[] {dir, eta.files, eta.texts, Boolean.FALSE});
-        check(!url.exists() && !areas.exists() && !blank.exists(), "unticked: the menu's files deleted");
-        writeFile(url, "maps:/car/instrumentcluster?showETA=user\n");
-        check(!set(holds, dir, files), "hand-written address: unticked");
-        write.invoke(null, new Object[] {dir, eta.files, eta.texts, Boolean.FALSE});
-        check(read(url).equals("maps:/car/instrumentcluster?showETA=user\n"), "unticking keeps a hand-written address");
-        writeFile(areas, Settings.ETA_AREAS);
-        write.invoke(null, new Object[] {dir, eta.files, eta.texts, Boolean.FALSE});
-        check(read(url).equals("maps:/car/instrumentcluster?showETA=user\n") && !areas.exists(),
-            "unticking next to a hand-written address deletes only the menu's areas");
-        write.invoke(null, new Object[] {dir, eta.files, eta.texts, Boolean.TRUE});
-        check(set(holds, dir, files), "ticking replaces a hand-written address");
-        write.invoke(null, new Object[] {dir, eta.files, eta.texts, Boolean.FALSE});
+        check(!on(st, eta) && !on(st, smallEta) && !on(st, compass), "no file: every row unticked");
+        set(st, eta, true);
+        check(read(big).equals(root + "?showETA=yes\n") && read(small).equals(root + "?maneuverLayout=topAligned&showETA=no\n"),
+            "one view only: yes there, no in the other");
+        check(on(st, eta) && !on(st, smallEta), "rows read their own file");
+        set(st, speed, true);
+        check(read(big).equals(root + "?showETA=yes&showSpeedLimit=yes\n") && read(small).equals(root + "?maneuverLayout=topAligned&showETA=no&showSpeedLimit=no\n"),
+            "second key added at the end of both");
+        set(st, smallEta, true);
+        check(read(big).equals(root + "?showETA=yes&showSpeedLimit=yes\n") && read(small).equals(root + "?maneuverLayout=topAligned&showETA=yes&showSpeedLimit=no\n"),
+            "both views on: yes in both, in place");
+        set(st, eta, false);
+        check(read(big).equals(root + "?showETA=no&showSpeedLimit=yes\n") && read(small).equals(root + "?maneuverLayout=topAligned&showETA=yes&showSpeedLimit=no\n"),
+            "off in one view while on in the other: no");
+        set(st, smallEta, false);
+        check(read(big).equals(root + "?showSpeedLimit=yes\n") && read(small).equals(root + "?maneuverLayout=topAligned&showSpeedLimit=no\n"),
+            "off in both: the key gone from both");
+        set(st, speed, false);
+        check(!big.exists() && read(small).equals(root + "?maneuverLayout=topAligned\n"),
+            "no key left: no big file (the hook's built-in address), the small file keeps its turn card on top");
+        small.delete();
+
+        writeFile(big, root + "?showETA=yes\n");
+        check(on(st, eta) && !on(st, smallEta) && read(big).equals(root + "?showETA=yes\n") && !small.exists(),
+            "the earlier menu's file: ticked in the Infotainment view, nothing written by reading");
+        big.delete();
+
+        writeFile(big, root + "/map?mapsPresentation=map&showCompass=yes\n");
+        check(on(st, compass) && !on(st, eta), "hand-written address read per key");
+        set(st, compass, false);
+        check(read(big).equals(root + "/map?mapsPresentation=map\n") && !small.exists(), "path and other keys kept, no small file");
+        set(st, smallSpeed, true);
+        check(read(small).equals(root + "?maneuverLayout=topAligned&showSpeedLimit=yes\n") && read(big).equals(root + "/map?mapsPresentation=map&showSpeedLimit=no\n"),
+            "a new small file takes the big file's path without its map-only (Display is per view)");
+        set(st, smallSpeed, false);
+        check(read(big).equals(root + "/map?mapsPresentation=map\n") && read(small).equals(root + "?maneuverLayout=topAligned\n"),
+            "another path stays, the small file keeps its turn card on top");
+        small.delete();
+
+        writeFile(big, root + "?showSpeedLimit=user&showCompass=1&showETA=NO\n");
+        check(!on(st, speed) && on(st, compass) && !on(st, eta), "user and NO read as unticked, 1 as ticked");
+        set(st, speed, false);
+        check(read(big).equals(root + "?showSpeedLimit=user&showCompass=1&showETA=NO\n") && !small.exists(),
+            "unticked row over a value we do not write: files untouched");
+        set(st, compass, true);
+        check(read(big).equals(root + "?showSpeedLimit=user&showCompass=1&showETA=NO\n") && read(small).equals(root + "?maneuverLayout=topAligned&showCompass=no\n"),
+            "1 already means yes; the other view gets no");
+        small.delete();
+        writeFile(big, root + "?showCompass=YES \nsecond line\n");
+        check(on(st, compass), "first line, trimmed, value lowercased");
+        writeFile(big, "garbage\n");
+        check(!on(st, compass), "not a maps: address: unticked, as the hook ignores it");
+        set(st, compass, true);
+        check(read(big).equals(root + "?showCompass=yes\n"), "ticking over an address the hook ignores");
+        big.delete();
+        small.delete();
+
+        turnCard(dir, big, small, root);
+        etaAreas(st, rows[0][0], rows[1][0], new File(dir, Settings.AREAS_FILE));
+
         dir.setWritable(false);
-        write.invoke(null, new Object[] {dir, eta.files, eta.texts, Boolean.TRUE});
-        check(!url.exists() && !areas.exists() && !blank.exists(), "read-only directory: nothing written");
+        set(st, eta, true);
+        check(!big.exists() && !small.exists(), "read-only directory: nothing written");
         dir.setWritable(true);
         dir.delete();
     }
 
-    private static boolean set(Method holds, File dir, Object[] files) throws Exception {
-        return ((Boolean)holds.invoke(null, new Object[] {dir, files[0], files[1]})).booleanValue();
+    /* The combos (add-cockpit-turn-card-position D3): Display per view (map and turn card, or map only =
+     * <path>/map with the card on top); Turn card position in the Infotainment view only (Automatic =
+     * no key). Each writes only its own file. */
+    private static void turnCard(File dir, File big, File small, String root) throws Exception {
+        Settings card = null;
+        Settings display = null;
+        Settings smallDisplay = null;
+        for (int i = 0; i < Settings.ALL.length; i++) {
+            Settings s = Settings.ALL[i];
+            if ("maneuverLayout".equals(s.key)) {
+                check(card == null, "one turn card row");
+                card = s;
+            } else if (Settings.DISPLAY.equals(s.key)) {
+                if (s.screen == Settings.SCREEN_MAP_BIG) {
+                    display = s;
+                } else {
+                    smallDisplay = s;
+                }
+            }
+        }
+        java.util.List both = java.util.Arrays.asList(new String[] {null, Settings.MAP_ONLY});
+        check(card != null && card.screen == Settings.SCREEN_MAP_BIG && Settings.URL_FILE.equals(card.file)
+            && java.util.Arrays.asList(card.values).equals(java.util.Arrays.asList(new String[] {null, "topAligned", "leftAligned", "rightAligned"})),
+            "turn card position: Infotainment only; Automatic, Top, Left, Right");
+        check(display != null && Settings.URL_FILE.equals(display.file) && java.util.Arrays.asList(display.values).equals(both)
+            && smallDisplay != null && smallDisplay.screen == Settings.SCREEN_MAP_SMALL && Settings.URL_SMALL_FILE.equals(smallDisplay.file)
+            && java.util.Arrays.asList(smallDisplay.values).equals(both), "Display in both views: map and turn card, map only");
+        Class store = Class.forName("com.mhi2.settings.store.FlagStore");
+        Method choice = store.getDeclaredMethod("choice", new Class[] {File.class, String.class, String.class, String[].class});
+        Method write = store.getDeclaredMethod("writeKeys",
+            new Class[] {File.class, String[].class, String.class, String[].class, boolean.class});
+        choice.setAccessible(true);
+        write.setAccessible(true);
+        Object[] at = {dir, card.file, card.key, card.values};
+        Object[] shown = {dir, display.file, display.key, display.values};
+        Object[] smallShown = {dir, smallDisplay.file, smallDisplay.key, smallDisplay.values};
+        check(((Integer)choice.invoke(null, at)).intValue() == 0 && ((Integer)choice.invoke(null, shown)).intValue() == 0,
+            "no file: Automatic, map and turn card");
+        for (int c = 3; c >= 0; c--) {
+            pick(write, dir, card, c);
+            check(((Integer)choice.invoke(null, at)).intValue() == c, "turn card choice " + c + " reads back");
+        }
+        check(!big.exists() && !small.exists(), "back to Automatic: no file, no small file written");
+        writeFile(big, root + "?showETA=yes&maneuverLayout=LEFTALIGNED\n");
+        check(((Integer)choice.invoke(null, at)).intValue() == 2, "value read case-insensitively");
+        pick(write, dir, card, 1);
+        check(read(big).equals(root + "?showETA=yes&maneuverLayout=topAligned\n"), "replaced in place");
+        writeFile(big, root + "?maneuverLayout=middle\n");
+        check(((Integer)choice.invoke(null, at)).intValue() == 0, "unknown value: Automatic");
+        pick(write, dir, card, 0);
+        check(!big.exists(), "Automatic removes an unknown value too");
+
+        writeFile(big, root + "?showETA=yes&maneuverLayout=leftAligned\n");
+        pick(write, dir, display, 1);
+        check(read(big).equals(root + "/map?showETA=yes&maneuverLayout=leftAligned\n") && !small.exists()
+            && ((Integer)choice.invoke(null, shown)).intValue() == 1 && ((Integer)choice.invoke(null, at)).intValue() == 2,
+            "map only: only the path changes, the side stays Left");
+        pick(write, dir, card, 0);
+        check(read(big).equals(root + "/map?showETA=yes\n") && ((Integer)choice.invoke(null, shown)).intValue() == 1,
+            "position in map only: the key only, still map only");
+        pick(write, dir, display, 0);
+        check(read(big).equals(root + "?showETA=yes\n"), "map and turn card again: /map off");
+        writeFile(big, root + "/map?mapsPresentation=map\n");
+        check(((Integer)choice.invoke(null, shown)).intValue() == 1, "hand-written map-only address: map only");
+        pick(write, dir, display, 0);
+        check(!big.exists(), "map and turn card from it: /map and mapsPresentation gone, no file");
+        pick(write, dir, display, 0);
+        check(!big.exists(), "map and turn card with no file: nothing written");
+
+        writeFile(small, root + "?" + Settings.SMALL_LAYOUT + "&showETA=no\n");
+        pick(write, dir, smallDisplay, 1);
+        check(read(small).equals(root + "/map?maneuverLayout=topAligned&showETA=no\n") && !big.exists()
+            && ((Integer)choice.invoke(null, smallShown)).intValue() == 1 && ((Integer)choice.invoke(null, shown)).intValue() == 0,
+            "Sport and Classic map only: its file only");
+        pick(write, dir, smallDisplay, 0);
+        check(read(small).equals(root + "?maneuverLayout=topAligned&showETA=no\n"), "Sport and Classic map and turn card again");
+        small.delete();
+
+        Method text = TerminalModeIds.class.getDeclaredMethod("text", new Class[] {int.class});
+        text.setAccessible(true);
+        Settings[] combos = {card, display, smallDisplay};
+        for (int k = 0; k < combos.length; k++) {
+            int row = java.util.Arrays.asList(Settings.ALL).indexOf(combos[k]);
+            check(combos[k].values.length <= TerminalModeIds.CHOICES, combos[k].flag + ": choice text ids fit");
+            for (int c = 0; c < combos[k].values.length; c++) {
+                check(text.invoke(null, new Object[] {new Integer(TerminalModeIds.FIRST_TEXT_CHOICE + TerminalModeIds.CHOICES * row + c)}) != null,
+                    combos[k].flag + " choice " + c + " has a text");
+            }
+        }
+    }
+
+    private static void pick(Method write, File dir, Settings card, int c) throws Exception {
+        write.invoke(null, new Object[] {dir, new String[] {card.file}, card.key, new String[] {card.values[c]}, Boolean.TRUE});
+    }
+
+    private static boolean on(Object[] rows, Settings s) throws Exception {
+        return ((Boolean)((Method)rows[1]).invoke(null, new Object[] {rows[0], s.file, s.key})).booleanValue();
+    }
+
+    /* Sport and Classic arrival time moves their safe areas up; the big view's alone does not; a
+     * hand-written areas file is never touched. */
+    private static void etaAreas(Object[] st, Settings eta, Settings smallEta, File areas) throws Exception {
+        set(st, eta, false);
+        set(st, smallEta, false);
+        set(st, eta, true);
+        check(!areas.exists(), "big view arrival time: no areas file");
+        set(st, smallEta, true);
+        check(Settings.SMALL_ETA_AREAS.equals(read(areas)), "small arrival time: areas written: " + read(areas));
+        set(st, eta, false);
+        check(Settings.SMALL_ETA_AREAS.equals(read(areas)), "big view off: small areas kept");
+        set(st, smallEta, false);
+        check(!areas.exists(), "small arrival time off: areas file gone");
+        writeFile(areas, "0 0 1440 540 1 2 3 4\n");
+        set(st, smallEta, true);
+        set(st, smallEta, false);
+        check("0 0 1440 540 1 2 3 4\n".equals(read(areas)), "hand-written areas kept");
+        areas.delete();
+        new File(areas.getParentFile(), Settings.URL_FILE).delete();
+        new File(areas.getParentFile(), Settings.URL_SMALL_FILE).delete();
+    }
+
+    private static void set(Object[] rows, Settings s, boolean on) throws Exception {
+        ((Method)rows[2]).invoke(null, new Object[] {rows[0], s.file, s.key, Boolean.valueOf(on)});
     }
 
     private static String read(File f) throws Exception {
@@ -191,10 +370,16 @@ public class HostCheck {
             && ((int[])get(tm, "stateSuperstateList"))[main - base] == composite, "ENTER leads to the settings screen inside the composite");
         check(target(tm, base, composite, TerminalModeIds.COMPLETION) == -10, "COMPLETION ends the composite");
         check(target(tm, base, composite, TerminalModeIds.HK_RETURN) == composite, "Back ends the composite");
-        for (int screen = Settings.SCREEN_ROUTE_GUIDANCE; screen <= Settings.SCREEN_COCKPIT_MAP; screen++) {
-            int sub = target(tm, base, main, TerminalModeIds.EVENTS_OPEN[screen]);
-            check(sub >= base && ((int[])get(tm, "stateDHSList"))[sub - base] == TerminalModeIds.SCREENS[screen]
-                && target(tm, base, sub, TerminalModeIds.HK_RETURN) == main, "screen " + screen + " opens from and backs to the composite's main");
+        int[] states = new int[TerminalModeIds.SCREENS.length];
+        states[Settings.SCREEN_MAIN] = main;
+        for (int screen = Settings.SCREEN_MAIN + 1; screen < states.length; screen++) {
+            int parent = states[Settings.PARENT[screen]];
+            int sub = target(tm, base, parent, TerminalModeIds.EVENTS_OPEN[screen]);
+            states[screen] = sub;
+            check(Settings.PARENT[screen] < screen && sub >= base
+                && ((int[])get(tm, "stateDHSList"))[sub - base] == TerminalModeIds.SCREENS[screen]
+                && target(tm, base, sub, TerminalModeIds.HK_RETURN) == parent,
+                "screen " + screen + " opens from and backs to its parent screen " + Settings.PARENT[screen]);
         }
     }
 

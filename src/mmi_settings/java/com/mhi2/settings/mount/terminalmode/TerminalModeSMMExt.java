@@ -15,11 +15,11 @@ import java.util.HashMap;
  *  from the no-device screen (next to the stock states):
  *   no-device state --open main--> main                      (forward)
  *   main --Back--> no-device state                           (back)
- *   main --open sub--> sub, sub --Back--> main               (for each submenu screen)
+ *   parent --open sub--> sub, sub --Back--> parent           (each submenu screen, Settings.PARENT)
  *  from Connection manager, which includes the exported composite TerminalModeIds.EXPORT
  *  (shaped like Sound's "toneSystem"), with its own copies of the states:
  *   composite --ENTER--> main, --COMPLETION--> final, --Back--> its own end
- *   main --open sub--> sub, sub --Back--> main
+ *   parent --open sub--> sub, sub --Back--> parent
  *
  * Only appends to the stock arrays; if anything throws, the stock arrays stay.
  * init() runs inside the AbstractSMM constructor, so the fields it sets must
@@ -110,15 +110,19 @@ public class TerminalModeSMMExt extends TerminalModeSMM {
         this.extStateLabelList = SmmArrays.append(this.extStateLabelList, TerminalModeIds.EXPORT);
     }
 
-    /* Route guidance and Cockpit map below a main state; the factory hides the rows of features not installed. */
+    /* Every submenu screen below its parent (Settings.PARENT; parents come first); the factory hides
+     * the rows of features not installed. */
     private void submenus(int main, int superstate, String from) {
         int[] back = {TerminalModeIds.HK_RETURN, TerminalModeIds.JS_FASTBACK};
-        for (int screen = Settings.SCREEN_ROUTE_GUIDANCE; screen <= Settings.SCREEN_COCKPIT_MAP; screen++) {
-            int sub = addState(superstate, TerminalModeIds.SCREENS[screen], 0);
-            trigger(main, new int[] {TerminalModeIds.EVENTS_OPEN[screen]},
-                addTransition(TerminalModeIds.TRANS_ACTION, sub, TerminalModeIds.TARGET_FORWARD, "open screen " + screen + " from " + from));
-            trigger(sub, back,
-                addTransition(TerminalModeIds.TRANS_ACTION, main, TerminalModeIds.TARGET_BACK, "back from screen " + screen + " from " + from));
+        int[] states = new int[TerminalModeIds.SCREENS.length];
+        states[Settings.SCREEN_MAIN] = main;
+        for (int screen = Settings.SCREEN_MAIN + 1; screen < states.length; screen++) {
+            int parent = states[Settings.PARENT[screen]];
+            states[screen] = addState(superstate, TerminalModeIds.SCREENS[screen], 0);
+            trigger(parent, new int[] {TerminalModeIds.EVENTS_OPEN[screen]},
+                addTransition(TerminalModeIds.TRANS_ACTION, states[screen], TerminalModeIds.TARGET_FORWARD, "open screen " + screen + " from " + from));
+            trigger(states[screen], back,
+                addTransition(TerminalModeIds.TRANS_ACTION, parent, TerminalModeIds.TARGET_BACK, "back from screen " + screen + " from " + from));
         }
     }
 
