@@ -140,9 +140,9 @@ cockpit map, each view on its own:
 - **Turn card position** (Infotainment view only): *Automatic*, *Top*, *Left* or *Right*.
   In Sport and Classic the card is always on top.
 - **Arrival time**, **Compass**, **Speed limit sign**: the phone draws them into the map.
-  Arrival time is mostly for Waze, which sends no route guidance of its own. *Speed limit
-  sign* shows the sign even with the iPhone's own Speed Limit switch off. On iOS 27 in our
-  car, the compass and the speed limit sign have not shown yet.
+  Arrival time is mostly for Waze, which sends no route guidance of its own. *Compass* and
+  *Speed limit sign* work only with Apple Maps for now, and only when they are switched on
+  both here and in the iPhone's Apple Maps settings.
 - **Arrival time in Sport and Classic** also moves those views' map area up a little, so
   the arrival time clears the cockpit's street name. Unlike the other options, this move
   applies at the next phone plug only.
