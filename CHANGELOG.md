@@ -22,8 +22,9 @@ the card sits, and the arrival time, compass and speed limit sign; based on k334
   next switch the view, without a replug (the Sport and Classic move: at the next plug).
 - **Good to know.** Compass and speed limit sign show with Apple Maps only, and only when
   they are switched on in the iPhone's Maps settings too. With Google Maps, long street
-  names don't fit in the Sport and Classic map when the arrival time is on there. If a
-  change doesn't show while a route runs in Apple Maps, restart the route.
+  names don't fit in the Sport and Classic map when the phone's *Arrival time* is ticked
+  for those views. If a change doesn't show while a route runs, restart the route in the
+  navigation app.
 
 ## k3346-v1.5.0 — 2026-11-30
 

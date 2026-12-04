@@ -150,13 +150,13 @@ the card on top):
 - **Arrival time in Sport and Classic** also moves those views' map area up a little, so
   the arrival time clears the cockpit's street name. Unlike the other options, this move
   applies at the next phone plug only. Known issue: with Google Maps, long street names
-  don't fit in the small map when the arrival time is on there.
+  don't fit in the small map when this (the phone's) arrival time is ticked there.
 
 The views write `/mnt/app/altscreen_url` (Infotainment) and `/mnt/app/altscreen_url_small`
 (Sport and Classic), and the Sport and Classic arrival time writes `/mnt/app/altscreen_areas`.
 Options a file already holds by hand are shown and kept; an areas file written by hand is
-left alone. **If a change doesn't show** while a route runs in Apple Maps, restart the
-route: Apple Maps keeps the cockpit layout of a running route, also across a replug.
+left alone. **If a change doesn't show** while a route runs, restart the route in the
+navigation app: the app keeps the cockpit layout of a running route, also across a replug.
 
 The menu follows the MMI's language: English, and Ukrainian when the
 [Ukrainian localization package](https://github.com/yety-ua/mhi2-ukrainian-localization)
