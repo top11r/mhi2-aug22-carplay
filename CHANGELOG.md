@@ -4,6 +4,16 @@ Each release is on the [Releases](https://github.com/top11r/mhi2-aug22-carplay/r
 page, with a ready-made SD card archive. The history of the project this build is based
 on is in [chefranov's changelog](https://github.com/chefranov/mhi2-au37x-carplay/blob/main/CHANGELOG.md).
 
+## Unreleased
+
+- **No more fault 01556 / B200087 "software incompatible" in address 5F.** With the
+  cockpit map installed, the CarPlay session opened `/mnt/app` for writing as it
+  started; when the phone connected straight after power-on, that collided with the
+  head unit's software check, which then stored the fault again after every clear.
+  Nothing opens `/mnt/app` at start-up any more; the steering-wheel switch for the
+  cockpit map opens it only when pressed (chefranov's fix from v1.1.14). **After
+  updating, clear the fault once in address 5F.**
+
 ## k3346-v1.6.0 — 2026-12-04
 
 The cockpit map set up for each view on its own: map with or without the turn card, where
