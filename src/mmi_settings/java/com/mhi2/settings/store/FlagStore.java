@@ -11,17 +11,15 @@ import java.io.FileOutputStream;
  * Settings are the flag files in /mnt/app that the modules read (design D4).
  * Reading is File.exists(), or a key of the cockpit map address for a
  * parameter row. A change is written directly when /mnt/app is
- * already writable (altscreen_sup.sh opens it for a CarPlay session);
- * otherwise /mnt/app is remounted read-write for that one create/delete and
- * read-only again right after. The mount is left as it was found. Writes run
+ * already writable; otherwise /mnt/app is remounted read-write for that one
+ * create/delete and read-only again right after. Nothing keeps it open: a
+ * writable /mnt/app at power-on stores DTC 01556 / B200087 in 5F. Writes run
  * on the Commands worker.
  */
 public final class FlagStore {
     public static final String DIR = "/mnt/app";
     private static final String MOUNT = "/bin/mount";
     private static final int READ_ONLY_RETRIES = 3;
-    /* altscreen_sup.sh writes it, then opens /mnt/app for the rest of the boot (roller long press). */
-    private static final String SESSION_OPENED = "/dev/shmem/altscreen_sup.pid";
 
     /* Told the flag's state after a write attempt (whatever the outcome). */
     public interface Done {
@@ -427,11 +425,6 @@ public final class FlagStore {
     }
 
     private static void readOnly() {
-        if (new File(SESSION_OPENED).exists()) {
-            /* a CarPlay session started while we wrote: leave /mnt/app open, as the supervisor wants it */
-            Log.log("flags: " + DIR + " left writable, altscreen_sup.sh has opened it");
-            return;
-        }
         for (int i = 0; i < READ_ONLY_RETRIES; i++) {
             if (Commands.run(new String[] {MOUNT, "-ur", DIR}) == 0) {
                 return;
