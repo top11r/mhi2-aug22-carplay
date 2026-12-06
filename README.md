@@ -34,7 +34,11 @@ what was tested on that firmware.
   Answer, decline, hang up, hold and resume, and mute from the cockpit, or answer and
   hang up with the steering-wheel **Tel** key. Missed calls, signal, and the iPhone's
   recents and favourites to call from.
-- **Touchpad → D-pad**: the MMI touchpad navigates CarPlay menus.
+- **Touchpad cursor**: a finger on the MMI touchpad moves a ring over CarPlay; press the
+  knob to click, slide two fingers to drag (pan a map, scroll a list), pinch to zoom.
+  Turning the knob hides it. *CarPlay settings › Controls* switches the touchpad to D-pad
+  (swipes move between items) and sets the cursor speed. Ported from
+  [luka-dev](https://github.com/luka-dev/mib2q-carplay-rgi); the ring needs route guidance.
 - **Parking sensors beside CarPlay**: the side sensor popup opens next
   to CarPlay instead of replacing it. Reverse gear and the camera are unchanged.
 - **CarPlay settings in the car**: the cockpit features can be switched in the MMI's own
@@ -98,7 +102,7 @@ Running the installer again upgrades in place and keeps the settings chosen in t
 |---|---|---|
 | leave out route guidance and the cluster map | `RGI=0 sh install.sh` | `NO_RGI` |
 | leave out only the cluster map | `ALTSCREEN=0 sh install.sh` | `NO_ALTSCREEN` |
-| leave out the touchpad as arrow keys | `DPAD=0 sh install.sh` | `NO_DPAD` |
+| leave out the touchpad cursor (stock touchpad) | `TOUCHPAD=0 sh install.sh` | `NO_TOUCHPAD` |
 | leave out the album art in the virtual cockpit | `COVERART=0 sh install.sh` | `NO_COVERART` |
 | leave out the parking-sensor popup beside CarPlay | `PDC=0 sh install.sh` | `NO_PDC` |
 | let unknown jars through | `IGNORE_CONFLICTS=1 sh install.sh` | `IGNORE_CONFLICTS` |
@@ -207,7 +211,7 @@ then restart the MMI.
   reconnects ([#79](https://github.com/chefranov/mhi2-au37x-carplay/issues/79)): the
   hook sends from a thread of its own, which also keeps the cockpit's call actions
   instant.
-- **HMI jars** (`dpad_hook.jar`, `coverart_hook.jar`, `rgd_hook.jar`): rebuilt against the
+- **HMI jars** (`coverart_hook.jar`, `rgd_hook.jar`): rebuilt against the
   K3346 HMI. `rgd_hook.jar` also fixes the update of the cockpit's own maneuver tile,
   which failed in every K3346 build.
 - **Phone tab**: rebuilt for this HMI. Call state comes from the head unit's own
@@ -230,6 +234,11 @@ then restart the MMI.
 - **Parking sensors beside CarPlay** ([`src/pdc_hook`](src/pdc_hook)): luka-dev's guard
   for MHI2Q, ported to the K3346 HMI; replaces seven stock HMI classes, checked on K3346
   and K3347.
+- **Touchpad cursor** ([`src/touch_cursor`](src/touch_cursor)): luka-dev's MMI touch
+  cursor in place of chefranov's `dpad_hook.jar`. The ring is a process of its own
+  (`cursor_render`, under `cursor_render_sup.sh`) instead of drawing inside dio_manager,
+  pinch is `libtouch_pinch.so` preloaded after `libcarplay_hook.so`, and the jar hooks the
+  stock classes at build time. `rgd_hook.jar` gives the ring its display layer (99).
 
 ## Credits
 
@@ -244,7 +253,9 @@ then restart the MMI.
 - **[luka-dev/mib2q-carplay-rgi](https://github.com/luka-dev/mib2q-carplay-rgi)**: the
   iAP2 telephony message layouts and captured frames behind `libcarplay_tel.so`
   (`IAP2_COMMUNICATIONS.md`, `tel_hook.c`) and the cockpit phone-tab notes, and the
-  parking-sensor guard behind `pdc_hook.jar` (`PDC_SMALL_STAGE.md`), GPL-3.0-or-later.
+  parking-sensor guard behind `pdc_hook.jar` (`PDC_SMALL_STAGE.md`), and the MMI touch
+  cursor behind `touch_cursor.jar`, `cursor_render` and `libtouch_pinch.so` (gestures,
+  ring renderer, two-contact pinch), GPL-3.0-or-later.
 
 ## Licence
 
@@ -259,6 +270,11 @@ below, which is under GPL-3.0-or-later:
 - [`src/carplay_tel`](src/carplay_tel) (`bin/libcarplay_tel.so`, the phone tab's call
   actions and lists; see [`src/carplay_tel/LICENSE`](src/carplay_tel/LICENSE)). It is
   built with `src/carplay_tel/build.sh` in a QNX 6.5 toolchain container.
+- [`src/touch_cursor`](src/touch_cursor) (`bin/touch_cursor.jar`, `bin/cursor_render`,
+  `bin/libtouch_pinch.so`, the touchpad cursor), luka-dev's GPL-3.0-or-later code ported
+  by top11r (see [`src/touch_cursor/LICENSE`](src/touch_cursor/LICENSE)). It is built
+  with `src/touch_cursor/build.sh` (ASM, a QNX 6.5 toolchain container and a stock
+  `lsd.jar` converted from your own unit).
 - [`src/pdc_hook`](src/pdc_hook) (`bin/pdc_hook.jar`, the parking-sensor popup beside
   CarPlay), luka-dev's GPL-3.0-or-later code ported by top11r (see
   [`src/pdc_hook/LICENSE`](src/pdc_hook/LICENSE)); its replacements of stock HMI

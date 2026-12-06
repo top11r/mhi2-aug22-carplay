@@ -13,6 +13,7 @@ set -u
 JARS_DIR=/mnt/app/eso/hmi/lsd/jars
 LIB_DIR=/mnt/app/eso/hmi/lib
 SO_DEST=$LIB_DIR/libcarplay_hook.so
+PINCH_SO=$LIB_DIR/libtouch_pinch.so
 CFG=/mnt/system/etc/eso/production/smartphone_integrator.json
 LOG=/tmp/carplay_uninstall.log
 
@@ -58,6 +59,10 @@ strip_cfg() {
     TMP=$CFG.strip
     : > "$TMP" || return 1
     while IFS= read -r line || [ -n "$line" ]; do
+        # The pinch library rides on our entry (":<pinch>" after the hook): off first.
+        case "$line" in
+            *":$PINCH_SO"*) line=${line%%":$PINCH_SO"*}${line#*":$PINCH_SO"} ;;
+        esac
         case "$line" in
             *LD_PRELOAD*libcarplay_hook.so*"]"*)
                 # Whatever followed our entry is kept: the bracket and, on
@@ -168,6 +173,12 @@ rm -f /mnt/app/rgd_disable /mnt/app/rgd_cluster_ctx /mnt/app/rgd_rgtype \
       /mnt/app/.mhi2_trace /mnt/app/.mhi2_trace_keep /mnt/app/.mhi2_trace_all \
       /mnt/app/mmi_settings_defaults 2>/dev/null
 
+# The touchpad cursor: supervisor before renderer, the pinch library, and its settings.
+for f in "$LIB_DIR/cursor_render_sup.sh" "$LIB_DIR/cursor_render" "$PINCH_SO"; do
+    [ -f "$f" ] && { rm -f "$f" && say "removed: $f" || say "!! could not remove $f"; }
+done
+rm -f /mnt/app/touchpad_dpad /mnt/app/touchpad_cursor_speed 2>/dev/null
+
 # The CarPlay map in the cluster: its renderer, supervisor, shaders, its on
 # switch and the steering-wheel choice.
 for f in "$LIB_DIR/altscreen_render" "$LIB_DIR/altscreen_sup.sh"; do
@@ -185,7 +196,7 @@ rm -f /mnt/app/altscreen_inject /mnt/app/altscreen_force /mnt/app/altscreen_clus
 
 say ""
 say "--- removing files ---"
-for f in "$JARS_DIR/coverart_hook.jar" "$JARS_DIR/dpad_hook.jar" "$JARS_DIR/mmi_settings.jar" "$JARS_DIR/pdc_hook.jar" \
+for f in "$JARS_DIR/coverart_hook.jar" "$JARS_DIR/dpad_hook.jar" "$JARS_DIR/touch_cursor.jar" "$JARS_DIR/mmi_settings.jar" "$JARS_DIR/pdc_hook.jar" \
          /mnt/app/eso/hmi/lsd/images/HMIEarlyAppsEvoHighScale/2199999.png "$SO_DEST"; do
     if [ -f "$f" ]; then
         rm -f "$f" && say "removed: $f" || say "!! could not remove $f"

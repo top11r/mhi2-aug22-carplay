@@ -23,10 +23,10 @@ public final class TerminalModeIds {
     public static final int EVENT_TO_CONNECTION_MANAGER = 3200007;
 
     /* Stock screens are 3200000..3200009; the factory caches nothing by id. Indexed by Settings.SCREEN_*. */
-    public static final int[] SCREENS = {3200010, 3200011, 3200012, 3200013, 3200014};
+    public static final int[] SCREENS = {3200010, 3200011, 3200012, 3200013, 3200014, 3200015};
 
     /* Events of our rows; unused by the stock state machine. Index = Settings.SCREEN_* (0: open main). */
-    public static final int[] EVENTS_OPEN = {3209001, 3209002, 3209003, 3209004, 3209005};
+    public static final int[] EVENTS_OPEN = {3209001, 3209002, 3209003, 3209004, 3209005, 3209006};
 
     /* The stock bank has indices 0..52: Settings.ALL[i] is model FIRST_MODEL + i, then the restart action. */
     public static final int FIRST_MODEL = 3200053;
@@ -43,20 +43,21 @@ public final class TerminalModeIds {
 
     /* Past the stock text table (ids up to 3200096). Screen titles indexed by Settings.SCREEN_*. */
     public static final int TEXT_ENTRY_ROW = 3209000;
-    public static final int[] TEXT_SCREENS = {3209001, 3209002, 3209003, 3209090, 3209091};
+    public static final int[] TEXT_SCREENS = {3209001, 3209002, 3209003, 3209090, 3209091, 3209092};
     private static final String[] SCREEN_KEYS = {"screen.main", "screen.route_guidance", "screen.cockpit_map",
-        "screen.map_big", "screen.map_small"};
+        "screen.map_big", "screen.map_small", "screen.controls"};
     public static final int TEXT_RESTART = 3209004;
     public static final int[] TEXTS_NOTE = {3209006, 3209008, 3209009, 3209007};
     public static final int FIRST_TEXT_SETTING = 3209010;
-    public static final int FIRST_TEXT_HINT = 3209030;
+    /* Past the setting texts (room for 40 rows) and before the screen titles at 3209090. */
+    public static final int FIRST_TEXT_HINT = 3209050;
     /* Choice texts of combo rows: FIRST_TEXT_CHOICE + CHOICES * setting + choice. */
     public static final int FIRST_TEXT_CHOICE = 3209300;
     public static final int CHOICES = 4;
 
     /* Focus-restore keys, unique per screen. Submenu rows indexed by Settings.SCREEN_* (0 unused). */
     public static final int INTERNAL_ENTRY_ROW = 3209100;
-    public static final int[] INTERNAL_SUBMENUS = {0, 3209101, 3209102, 3209104, 3209105};
+    public static final int[] INTERNAL_SUBMENUS = {0, 3209101, 3209102, 3209104, 3209105, 3209106};
     public static final int INTERNAL_RESTART = 3209103;
     public static final int FIRST_INTERNAL_SETTING = 3209110;
 

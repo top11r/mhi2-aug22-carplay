@@ -18,8 +18,8 @@
 # are changed in the car: MENU > Audi smartphone interface > CarPlay settings.
 # To install everything except route guidance, put an empty file named NO_RGI
 # on the card beside install.sh; to leave out only the CarPlay map in the
-# cluster, one named NO_ALTSCREEN.  An empty NO_DPAD file leaves out the
-# touchpad as arrow keys, an empty NO_COVERART file the album art in the
+# cluster, one named NO_ALTSCREEN.  An empty NO_TOUCHPAD (or NO_DPAD) file
+# leaves out the touchpad cursor, an empty NO_COVERART file the album art in the
 # virtual cockpit, an empty NO_PDC file the parking popup beside CarPlay.
 # If the installer stops on jars it does not
 # know and you are sure they are harmless, an empty IGNORE_CONFLICTS file lets
@@ -84,8 +84,8 @@ else
         A=0
     fi
     D=1
-    if [ -f "$PAYLOAD/NO_DPAD" ]; then
-        echo "NO_DPAD marker present - installing without the touchpad as arrow keys"
+    if [ -f "$PAYLOAD/NO_TOUCHPAD" ] || [ -f "$PAYLOAD/NO_DPAD" ]; then
+        echo "NO_TOUCHPAD marker present - installing without the touchpad cursor"
         D=0
     fi
     C=1

@@ -6,6 +6,14 @@ on is in [chefranov's changelog](https://github.com/chefranov/mhi2-au37x-carplay
 
 ## Unreleased
 
+- **Touchpad cursor** (ported from [luka-dev's MMI touch cursor](https://github.com/luka-dev/mib2q-carplay-rgi/blob/main/docs/reference/MMI_TOUCH_CURSOR.md)).
+  A finger on the MMI touchpad moves a ring over CarPlay; press the knob to click, slide
+  two fingers to drag, pinch to zoom; turning the knob hides it. It replaces the
+  touchpad as arrow keys (`dpad_hook.jar`, removed on install). *CarPlay settings ›
+  Controls* has *Touchpad Mode* (Cursor, D-pad) and *Cursor Speed* (Very Slow, Slow,
+  Normal, Fast); both apply at once. The ring needs route guidance; without it the
+  touchpad works as a D-pad. Leave it all out with `TOUCHPAD=0` / `NO_TOUCHPAD`
+  (`DPAD=0` / `NO_DPAD` still work).
 - **No more fault 01556 / B200087 "software incompatible" in address 5F.** With the
   cockpit map installed, the CarPlay session opened `/mnt/app` for writing as it
   started; when the phone connected straight after power-on, that collided with the

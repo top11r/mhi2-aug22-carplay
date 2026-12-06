@@ -17,8 +17,10 @@ public final class Settings {
      * Infotainment view, altscreen_url_small in Sport and Classic. */
     public static final int SCREEN_MAP_BIG = 3;
     public static final int SCREEN_MAP_SMALL = 4;
+    /* Touchpad Mode and Cursor Speed (add-touch-cursor); last, so its row sits right before "Restart CarPlay". */
+    public static final int SCREEN_CONTROLS = 5;
     /* The screen each screen's row is on (-1: the main screen is reached from outside). */
-    public static final int[] PARENT = {-1, SCREEN_MAIN, SCREEN_MAIN, SCREEN_COCKPIT_MAP, SCREEN_COCKPIT_MAP};
+    public static final int[] PARENT = {-1, SCREEN_MAIN, SCREEN_MAIN, SCREEN_COCKPIT_MAP, SCREEN_COCKPIT_MAP, SCREEN_MAIN};
 
     /* When a change takes effect. */
     public static final int LIVE = 0;
@@ -47,6 +49,8 @@ public final class Settings {
 
     /* Route guidance installed: its rows and submenu are shown. */
     public static final String RGD_JAR = "/mnt/app/eso/hmi/lsd/jars/rgd_hook.jar";
+    /* Touch cursor installed: the Controls submenu is shown. */
+    public static final String TOUCH_JAR = "/mnt/app/eso/hmi/lsd/jars/touch_cursor.jar";
 
     public static final Settings[] ALL = {
         /* off: librgd_hook.so not loaded, no maneuvers and no CarPlay map in the cockpit; RgdSwitch caches it per HMI start */
@@ -80,6 +84,10 @@ public final class Settings {
          * top (Settings.SMALL_LAYOUT). */
         new Settings("altscreen_turn_card", URL_FILE, "maneuverLayout", SCREEN_MAP_BIG,
             new String[] {null, "topAligned", "leftAligned", "rightAligned"}),
+        /* touch_cursor.jar's TouchSettings reads both at most every 250 ms: no note (add-touch-cursor).
+         * Touchpad Mode: the marker touchpad_dpad, any content = D-pad. Cursor Speed: absent = Normal. */
+        new Settings("touchpad_dpad", new String[] {null, "dpad"}, SCREEN_CONTROLS),
+        new Settings("touchpad_cursor_speed", new String[] {"very_slow", "slow", null, "fast"}, SCREEN_CONTROLS),
     };
 
     /* Flag file name in /mnt/app. */
@@ -91,7 +99,8 @@ public final class Settings {
     public final int screen;
     /* File that must exist for the row to be shown (the feature it belongs to), or null. */
     public final String requires;
-    /* A parameter row: its address file and its key there ("yes" while ticked); null for a marker row. */
+    /* A parameter row: its address file and its key there ("yes" while ticked); null for a marker row.
+     * A file-choice row: file = flag and key null; the choice is the whole file (null = absent). */
     public final String file;
     public final String key;
     /* A combo row: the key's value per choice (null = no key); null for a checkbox. */
@@ -122,6 +131,19 @@ public final class Settings {
         this.requires = null;
         this.file = file;
         this.key = key;
+        this.values = values;
+    }
+
+    /* A file-choice row: the file in /mnt/app holds the value, which takes effect at once. With a
+     * single non-null value it is a marker: any present file means that choice. */
+    private Settings(String flag, String[] values, int screen) {
+        this.flag = flag;
+        this.presentMeansTicked = true;
+        this.effect = LIVE;
+        this.screen = screen;
+        this.requires = null;
+        this.file = flag;
+        this.key = null;
         this.values = values;
     }
 

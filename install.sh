@@ -22,12 +22,13 @@
 #      M.I.B.'s NavActiveIgnore jar is switched off, uninstall puts it back.
 #   1. Remounts /mnt/app and /mnt/system read-write.
 #   2. Backs up every file it is going to change, once, as <file>.orig.
-#   3. Copies the jars into the HMI's jar directory (D-pad and cover art unless
-#      left out with DPAD=0 / COVERART=0, the CarPlay settings menu, and the
+#   3. Copies the jars into the HMI's jar directory (touchpad cursor and cover
+#      art unless left out with TOUCHPAD=0 / COVERART=0, the CarPlay settings menu, and the
 #      parking-sensor popup beside CarPlay unless left out with PDC=0)
 #      and the native hooks into /mnt/app/eso/hmi/lib.
-#   4. Adds LD_PRELOAD for the cover-art hook to the carplay child in
-#      smartphone_integrator.json - line-based, no sed (the unit has none).
+#   4. Adds LD_PRELOAD for the cover-art hook (and the touchpad's pinch
+#      library after it) to the carplay child in smartphone_integrator.json -
+#      line-based, no sed (the unit has none).
 #   5. Installs route guidance (RGI): the RGI jar, the cluster renderer, and a
 #      shim in front of mm-ipod that preloads the hook and starts the
 #      renderer's supervisor.  Skip it with RGI=0.
@@ -91,13 +92,20 @@ ALT_FORCE=/mnt/app/altscreen_force
 # empty NO_PDC file on the card).  Left out, an earlier copy is removed.
 PDC=${PDC:-1}
 
-# The touchpad as arrow keys in CarPlay (dpad_hook.jar) and the album art in the
-# virtual cockpit (coverart_hook.jar) are on unless left out: DPAD=0 / COVERART=0
-# (an empty NO_DPAD / NO_COVERART file on the card).  Left out, an earlier copy
-# is removed and the HMI behaves as stock there.  libcarplay_hook.so stays
-# either way: the cockpit map and route guidance use it too.
-DPAD=${DPAD:-1}
+# The touchpad cursor in CarPlay (touch_cursor.jar, luka-dev's port: the ring
+# renderer, its supervisor and the pinch library) and the album art in the
+# virtual cockpit (coverart_hook.jar) are on unless left out: TOUCHPAD=0 (or
+# DPAD=0, its earlier name) / COVERART=0 (an empty NO_TOUCHPAD or NO_DPAD /
+# NO_COVERART file on the card).  Left out, an earlier copy is removed and the
+# HMI behaves as stock there.  libcarplay_hook.so stays either way: the
+# cockpit map and route guidance use it too.  The cursor ring needs route
+# guidance's jar (its display layer); without it the touchpad works as a D-pad.
+DPAD=${TOUCHPAD:-${DPAD:-1}}
 COVERART=${COVERART:-1}
+TOUCH_JAR=$JARS_DIR/touch_cursor.jar
+CURSOR_BIN=$LIB_DIR/cursor_render
+CURSOR_SUP=$LIB_DIR/cursor_render_sup.sh
+PINCH_SO=$LIB_DIR/libtouch_pinch.so
 
 # Settings (sport view, arrival time first, directions in the virtual cockpit,
 # map for wireless adapters, ...) are not install options: the first install of
@@ -211,7 +219,11 @@ say "payload: $BIN_DIR"
 for f in libcarplay_hook.so mmi_settings.jar; do
     [ -f "$BIN_DIR/$f" ] || die "missing payload file: $BIN_DIR/$f"
 done
-[ "$DPAD" = "0" ] || [ -f "$BIN_DIR/dpad_hook.jar" ] || die "missing payload file: $BIN_DIR/dpad_hook.jar (or set DPAD=0)"
+if [ "$DPAD" != "0" ]; then
+    for f in touch_cursor.jar cursor_render cursor_render_sup.sh libtouch_pinch.so; do
+        [ -f "$BIN_DIR/$f" ] || die "missing payload file: $BIN_DIR/$f (or set TOUCHPAD=0)"
+    done
+fi
 [ "$COVERART" = "0" ] || [ -f "$BIN_DIR/coverart_hook.jar" ] || die "missing payload file: $BIN_DIR/coverart_hook.jar (or set COVERART=0)"
 
 if [ "$RGI" != "0" ]; then
@@ -247,7 +259,7 @@ fi
 
 if [ ! -f /mnt/app/armle/usr/lib/libiap2client.so.1 ]; then
     say "!! WARNING: libiap2client.so.1 not found."
-    say "!! Cover art needs the HARMAN iAP2 stack. The DPAD patch is unaffected."
+    say "!! Cover art needs the HARMAN iAP2 stack. The touchpad is unaffected."
 fi
 
 # ---------------------------------------------------------------- other mods
@@ -362,7 +374,7 @@ for j in "$JARS_DIR"/*.jar "$JARS_DIR"/*.zip; do
         lang_data.zip|locale.zip|xEventRecorder.jar|xEventRecorderEvo.jar|\
         xTcpKeyPanel.jar|xTcpLog.jar)
             ;;  # stock
-        dpad_hook.jar|coverart_hook.jar|rgd_hook.jar|pdc_hook.jar|vehdata_hook.jar|mmi_settings.jar)
+        dpad_hook.jar|touch_cursor.jar|coverart_hook.jar|rgd_hook.jar|pdc_hook.jar|vehdata_hook.jar|mmi_settings.jar)
             ;;  # this project
         NavActiveIgnore.jar|navignore_audi.jar|navignore_vw.jar)
             NAVIGNORE="$NAVIGNORE $n" ;;
@@ -513,8 +525,13 @@ say "--- copying files ---"
 
 # Modes are set explicitly: on the M.I.B. path the source is a FAT32 card,
 # which carries no Unix modes, and lsd skips an unreadable jar without a word.
-# The D-pad and the cover art: installed, or (DPAD=0 / COVERART=0) taken away.
-for pair in "dpad_hook.jar:$DPAD:touchpad as arrow keys" "coverart_hook.jar:$COVERART:album art in the virtual cockpit"; do
+# The touchpad and the cover art: installed, or (TOUCHPAD=0 / COVERART=0) taken away.
+# touch_cursor.jar replaces dpad_hook.jar (same stock classes): the old one goes either way.
+if [ -f "$JARS_DIR/dpad_hook.jar" ]; then
+    rm -f "$JARS_DIR/dpad_hook.jar" && say "removed: $JARS_DIR/dpad_hook.jar (replaced by touch_cursor.jar)" \
+        || die "could not remove $JARS_DIR/dpad_hook.jar - it would clash with touch_cursor.jar"
+fi
+for pair in "touch_cursor.jar:$DPAD:touchpad cursor" "coverart_hook.jar:$COVERART:album art in the virtual cockpit"; do
     jar=${pair%%:*}; rest=${pair#*:}; on=${rest%%:*}; what=${rest#*:}
     if [ "$on" = "0" ]; then
         if [ -f "$JARS_DIR/$jar" ]; then
@@ -530,6 +547,15 @@ for pair in "dpad_hook.jar:$DPAD:touchpad as arrow keys" "coverart_hook.jar:$COV
     fi
 done
 put_file "$BIN_DIR/mmi_settings.jar" "$JARS_DIR/mmi_settings.jar" 755 || die "copy mmi_settings.jar failed"
+# The cursor ring's renderer and supervisor, and the pinch library (preloaded below).
+for f in cursor_render cursor_render_sup.sh libtouch_pinch.so; do
+    if [ "$DPAD" = "0" ]; then
+        [ -f "$LIB_DIR/$f" ] && { rm -f "$LIB_DIR/$f" && say "removed: $LIB_DIR/$f" || say "!! could not remove $LIB_DIR/$f"; }
+    else
+        put_file "$BIN_DIR/$f" "$LIB_DIR/$f" 755 || die "copy $f failed"
+        say "ok: $LIB_DIR/$f"
+    fi
+done
 
 # The hook goes in via rename, not a plain cp over the top. On an upgrade
 # dio_manager may be running right now with the old .so mapped, and writing
@@ -641,6 +667,33 @@ else
 
     mv "$NEW" "$CFG" || { rm -f "$NEW"; die "could not replace $CFG - it is unchanged"; }
     say "ok: LD_PRELOAD=$SO_DEST added to the carplay child"
+fi
+
+# The pinch library rides on our entry, after the hook (it chains to it with
+# RTLD_NEXT): "LD_PRELOAD=<hook>:<pinch>" with the touchpad, "<hook>" without.
+# Our entry only, in a copy renamed over the config as above.
+PINCH_ENTRY=$SO_DEST:$PINCH_SO
+NEW=$CFG.new
+cp -p "$CFG" "$NEW" && : > "$NEW" || die "cannot write $NEW"
+CHANGED=0
+while IFS= read -r line || [ -n "$line" ]; do
+    case "$line" in
+        *"$PINCH_ENTRY\""*)
+            [ "$DPAD" = "0" ] && { line=${line%%"$PINCH_ENTRY\""*}$SO_DEST\"${line#*"$PINCH_ENTRY\""}; CHANGED=1; } ;;
+        *"$SO_DEST\""*)
+            [ "$DPAD" = "0" ] || { line=${line%%"$SO_DEST\""*}$PINCH_ENTRY\"${line#*"$SO_DEST\""}; CHANGED=1; } ;;
+    esac
+    echo "$line" >> "$NEW"
+done < "$CFG"
+if [ "$CHANGED" = "0" ]; then
+    rm -f "$NEW"
+elif grep "libcarplay_hook.so" "$NEW" > /dev/null 2>&1; then
+    mv "$NEW" "$CFG" || { rm -f "$NEW"; die "could not replace $CFG - it is unchanged"; }
+    [ "$DPAD" = "0" ] && say "ok: pinch library taken off the carplay child" \
+        || say "ok: LD_PRELOAD=$PINCH_ENTRY on the carplay child"
+else
+    rm -f "$NEW"
+    die "patched config lost the hook - config not touched"
 fi
 
 # ---------------------------------------------------------------- route guidance
@@ -781,6 +834,8 @@ SUP
 # into the supervisor, both renderers and every sleep they run.
 [ -f /mnt/app/rgd_disable ] || [ ! -x /mnt/app/eso/hmi/lib/rgd_render_sup.sh ] || \
     /mnt/app/eso/hmi/lib/rgd_render_sup.sh &
+# The touchpad cursor's ring; a singleton too, it exits while touch_cursor.jar is absent.
+[ ! -x /mnt/app/eso/hmi/lib/cursor_render_sup.sh ] || /mnt/app/eso/hmi/lib/cursor_render_sup.sh &
 if [ ! -f /mnt/app/rgd_disable ]; then
     LD_PRELOAD=/mnt/app/eso/hmi/lib/librgd_hook.so
     # Call actions and lists for the cockpit (libcarplay_tel.so needs the hook loaded).
@@ -941,7 +996,7 @@ rm -f /mnt/app/carplay_verbose /mnt/app/carplay_log_persist \
 say ""
 say "--- installed files ---"
 ls -l "$SO_DEST" 2>&1 | while IFS= read -r l; do say "$l"; done
-[ "$DPAD" = "0" ] || ls -l "$JARS_DIR/dpad_hook.jar" 2>&1 | while IFS= read -r l; do say "$l"; done
+[ "$DPAD" = "0" ] || ls -l "$TOUCH_JAR" "$CURSOR_BIN" "$CURSOR_SUP" "$PINCH_SO" 2>&1 | while IFS= read -r l; do say "$l"; done
 [ "$COVERART" = "0" ] || ls -l "$JARS_DIR/coverart_hook.jar" 2>&1 | while IFS= read -r l; do say "$l"; done
 [ "$PDC" = "1" ] && ls -l "$JARS_DIR/pdc_hook.jar" 2>&1 | while IFS= read -r l; do say "$l"; done
 if [ "$RGI" != "0" ]; then
@@ -971,6 +1026,12 @@ if [ "$RGI" != "0" ]; then
     say "Its settings are in MENU > Audi smartphone interface > Switch to CarPlay"
     say "settings (with no phone connected); untick 'CarPlay in virtual cockpit'"
     say "there to switch it off."
+fi
+if [ "$DPAD" != "0" ]; then
+    say ""
+    say "The touchpad moves a cursor ring over CarPlay; press the knob to click."
+    say "Touchpad Mode (Cursor or D-pad) and Cursor Speed are in CarPlay settings"
+    say "> Controls."
 fi
 if [ "$ALTSCREEN" != "0" ]; then
     say ""

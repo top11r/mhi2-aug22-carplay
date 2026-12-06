@@ -108,6 +108,9 @@ public final class FlagStore {
     }
 
     static int choice(File dir, String file, String key, String[] values) {
+        if (key == null) {
+            return fileChoice(dir, file, values);
+        }
         String value = choiceValue(address(dir, file), key);
         for (int i = 0; value != null && i < values.length; i++) {
             if (values[i] != null && values[i].toLowerCase().equals(value)) {
@@ -117,8 +120,42 @@ public final class FlagStore {
         return 0;
     }
 
-    /* Sets the key to value (null removes it) in the one file; done is told whether it holds it after. */
+    /* A file-choice row (key null): the index of the file's trimmed text, of null if absent or not in the
+     * list; a marker row (one non-null value) reads any present file as that value. */
+    static int fileChoice(File dir, String file, String[] values) {
+        String text = text(dir, file);
+        int none = 0, only = -1, named = 0;
+        for (int i = 0; i < values.length; i++) {
+            if (values[i] == null) {
+                none = i;
+            } else {
+                only = i;
+                named++;
+                if (text != null && values[i].equals(text.trim())) {
+                    return i;
+                }
+            }
+        }
+        return text != null && named == 1 ? only : none;
+    }
+
+    /* Sets the key to value (null removes it) in the one file; done is told whether it holds it after.
+     * A file-choice row (key null): the file holds value, or is removed for null. */
     public static void setChoice(final String file, final String key, final String value, final Done done) {
+        if (key == null) {
+            Commands.submit(new Runnable() {
+                public void run() {
+                    writeFileChoice(new File(DIR), file, value);
+                    String now = text(new File(DIR), file);
+                    boolean ok = value == null ? now == null : now != null && value.equals(now.trim());
+                    Log.log("flags: " + file + "=" + (now == null ? "absent" : now.trim()) + (ok ? "" : " - write failed, wanted " + value));
+                    if (done != null) {
+                        done.written(ok);
+                    }
+                }
+            });
+            return;
+        }
         Commands.submit(new Runnable() {
             public void run() {
                 writeKeys(new File(DIR), new String[] {file}, key, new String[] {value}, true);
@@ -141,6 +178,32 @@ public final class FlagStore {
         int query = address.indexOf('?');
         String path = query < 0 ? address : address.substring(0, query);
         return path.endsWith("/map") || "map".equals(value(address, "mapsPresentation")) ? Settings.MAP_ONLY : null;
+    }
+
+    /* The file-choice write, remounting /mnt/app once if needed. */
+    static void writeFileChoice(File dir, String file, String value) {
+        if (changeFileChoice(dir, file, value)) {
+            return;
+        }
+        if (Commands.run(new String[] {MOUNT, "-uw", DIR}) != 0) {
+            Log.log("flags: " + DIR + " cannot be remounted, " + file + " not changed");
+            return;
+        }
+        try {
+            if (!changeFileChoice(dir, file, value)) {
+                Log.log("flags: " + file + " not changed although " + DIR + " was remounted");
+            }
+        } finally {
+            readOnly();
+        }
+    }
+
+    private static boolean changeFileChoice(File dir, String file, String value) {
+        String now = text(dir, file);
+        if (value == null) {
+            return now == null || new File(dir, file).delete();
+        }
+        return now != null && value.equals(now.trim()) || writeText(dir, file, value + "\n");
     }
 
     /* Each file whose key is not as wanted gets it, remounting /mnt/app once if needed. exact: the value
