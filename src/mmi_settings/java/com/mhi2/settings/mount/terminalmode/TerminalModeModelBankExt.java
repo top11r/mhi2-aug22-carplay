@@ -76,6 +76,10 @@ public class TerminalModeModelBankExt extends TerminalModeModelBank {
                 if (!changed) {
                     return;
                 }
+                if (setting.values != null) {
+                    choose(model, setting, value, terminal);
+                    return;
+                }
                 final boolean wanted = setting.present(value == 1);
                 FlagStore.Done done = new FlagStore.Done() {
                     public void written(boolean present) {
@@ -86,19 +90,39 @@ public class TerminalModeModelBankExt extends TerminalModeModelBank {
                         }
                     }
                 };
-                if (setting.files == null) {
+                if (setting.key == null) {
                     FlagStore.set(setting.flag, wanted, done);
                 } else {
-                    FlagStore.setTexts(setting.files, setting.texts, wanted, done);
+                    FlagStore.setParam(setting.file, setting.key, wanted, done);
                 }
             }
         });
-        model.setValue(setting.ticked(present(setting)) ? 1 : 0);
+        model.setValue(shown(setting));
         return model;
     }
 
+    /* What the row shows: the combo's choice or the checkbox from its file. */
+    private static int shown(Settings setting) {
+        return setting.values != null ? FlagStore.choice(setting.file, setting.key, setting.values)
+            : setting.ticked(present(setting)) ? 1 : 0;
+    }
+
+    /* A combo row: the chosen value into its file; the row then shows what the file holds. */
+    private static void choose(final ChoiceModel model, final Settings setting, int value, final int terminal) {
+        String wanted = value >= 0 && value < setting.values.length ? setting.values[value] : null;
+        FlagStore.setChoice(setting.file, setting.key, wanted, new FlagStore.Done() {
+            public void written(boolean saved) {
+                model.setValue(shown(setting));
+                int note = noteFor(setting, saved);
+                if (note != 0) {
+                    showNote(terminal, note);
+                }
+            }
+        });
+    }
+
     static boolean present(Settings setting) {
-        return setting.files == null ? FlagStore.isPresent(setting.flag) : FlagStore.holdsAll(setting.files, setting.texts);
+        return setting.key == null ? FlagStore.isPresent(setting.flag) : FlagStore.paramSet(setting.file, setting.key);
     }
 
     /* One note after a change: the failure, or when a saved change takes effect; 0 = none. */

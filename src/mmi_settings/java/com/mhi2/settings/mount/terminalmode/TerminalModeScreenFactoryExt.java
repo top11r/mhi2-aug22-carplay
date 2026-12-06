@@ -202,6 +202,44 @@ public class TerminalModeScreenFactoryExt extends TerminalModeScreenFactory {
         return row;
     }
 
+    /* A combo row as luka-dev's MIB2 CarPlay settings build it (mib2q-carplay-rgi, GPL-3.0,
+     * CarPlaySettingsUi.createComboItem): its bitmaps and fonts; the value is the choice index. */
+    private MenuItemController comboRow(int setting, int terminal) {
+        MenuItemController row = new MenuItemController();
+        CompositeRendererHigh renderer = new CompositeRendererHigh(row);
+        row.setRenderer(renderer);
+        int[] bitmaps = new int[44];
+        for (int i = 0; i < 42; i++) {
+            bitmaps[i] = 127;
+        }
+        bitmaps[42] = 129;
+        bitmaps[43] = 332;
+        row.setBitmaps(bitmaps);
+        /* luka-dev uses Connection manager's set 3: plain 29 for label and value; ours has only 0..2,
+         * where set 0 is that plain 29 (emulator 2026-12-04: index 3 threw) */
+        IWrappedFont plain = fonts(0, terminal)[0];
+        renderer.setFonts(new IWrappedFont[] {plain, plain});
+        row.setModelID(TerminalModeIds.FIRST_MODEL + setting);
+        row.setLabelId(TerminalModeIds.FIRST_TEXT_SETTING + setting);
+        int[] choices = new int[Settings.ALL[setting].values.length];
+        for (int c = 0; c < choices.length; c++) {
+            choices[c] = TerminalModeIds.FIRST_TEXT_CHOICE + TerminalModeIds.CHOICES * setting + c;
+        }
+        row.setTextIds(choices);
+        row.setHasInfolineDisclaimer(false);
+        row.setGlassplateInsetsBottom(6);
+        row.setGlassplateInsetsTop(7);
+        row.setInternalID(TerminalModeIds.FIRST_INTERNAL_SETTING + setting);
+        row.setType(64);   /* TYPE_COMBO_BOX */
+        row.setWidgetID(1);
+        return row;
+    }
+
+    private static String label(MenuItemController row) {
+        String text = TerminalModeIds.text(row.getLabelId());
+        return text == null ? "" : text.toLowerCase();
+    }
+
     /* As the stock submenu rows of Connection manager's options (arrow bitmap 39); opens Settings.SCREEN_*. */
     private static MenuItemController submenuRow(int screen) {
         MenuItemController row = new MenuItemController();
@@ -238,14 +276,15 @@ public class TerminalModeScreenFactoryExt extends TerminalModeScreenFactory {
         return -1;
     }
 
-    /* One of Settings.SCREEN_*: its checkboxes, and on the main screen the submenus and "Restart CarPlay". */
+    /* One of Settings.SCREEN_*: its checkboxes, its submenus, and on the main screen "Restart CarPlay". */
     private Screen settingsScreen(int which, int terminal) {
         List rows = new ArrayList();
         for (int i = 0; i < Settings.ALL.length; i++) {
             if (Settings.ALL[i].screen != which || !Settings.ALL[i].shown()) {
                 continue;
             }
-            MenuItemController row = checkboxRow(TerminalModeIds.FIRST_MODEL + i, TerminalModeIds.FIRST_TEXT_SETTING + i,
+            MenuItemController row = Settings.ALL[i].values != null ? comboRow(i, terminal)
+                : checkboxRow(TerminalModeIds.FIRST_MODEL + i, TerminalModeIds.FIRST_TEXT_SETTING + i,
                 TerminalModeIds.FIRST_INTERNAL_SETTING + i);
             if (Settings.ALL[i].hintKey() != null) {
                 /* stock sets only disabled-row infolines; the enabled one is the same widget API */
@@ -253,13 +292,28 @@ public class TerminalModeScreenFactoryExt extends TerminalModeScreenFactory {
             }
             rows.add(row);
         }
+        if (which == Settings.SCREEN_MAP_BIG || which == Settings.SCREEN_MAP_SMALL) {
+            /* the view submenus: the dropdowns first in table order (Display, Turn card position), then the
+             * checkboxes by label in the HMI's language (user, 2026-12-04); the sort is stable */
+            java.util.Collections.sort(rows, new java.util.Comparator() {
+                public int compare(Object a, Object b) {
+                    boolean comboA = ((MenuItemController)a).getType() == 64;
+                    boolean comboB = ((MenuItemController)b).getType() == 64;
+                    if (comboA || comboB) {
+                        return comboA == comboB ? 0 : comboA ? -1 : 1;
+                    }
+                    return label((MenuItemController)a).compareTo(label((MenuItemController)b));
+                }
+            });
+        }
+        for (int sub = Settings.SCREEN_MAIN + 1; sub < Settings.PARENT.length; sub++) {
+            boolean installed = sub == Settings.SCREEN_ROUTE_GUIDANCE ? new File(Settings.RGD_JAR).exists()
+                : sub != Settings.SCREEN_COCKPIT_MAP || FlagStore.isPresent(TerminalModeIds.COCKPIT_MAP_FLAG);
+            if (Settings.PARENT[sub] == which && installed) {
+                rows.add(submenuRow(sub));
+            }
+        }
         if (which == Settings.SCREEN_MAIN) {
-            if (new File(Settings.RGD_JAR).exists()) {
-                rows.add(submenuRow(Settings.SCREEN_ROUTE_GUIDANCE));
-            }
-            if (FlagStore.isPresent(TerminalModeIds.COCKPIT_MAP_FLAG)) {
-                rows.add(submenuRow(Settings.SCREEN_COCKPIT_MAP));
-            }
             rows.add(restartRow());
         }
         return menuScreen(TerminalModeIds.SCREENS[which], TerminalModeIds.TEXT_SCREENS[which], terminal, rows);
@@ -276,6 +330,12 @@ public class TerminalModeScreenFactoryExt extends TerminalModeScreenFactory {
                 bound.add(row);
             }
         }
+        /* the HMI finds a model's view with Arrays.binarySearch: ids ascending, whatever the screen order */
+        java.util.Collections.sort(bound, new java.util.Comparator() {
+            public int compare(Object a, Object b) {
+                return ((MenuItemController)a).getModelID() - ((MenuItemController)b).getModelID();
+            }
+        });
         int[] viewIds = new int[bound.size() + 1];
         HMIView[][] views = new HMIView[bound.size() + 1][];
         for (int i = 0; i < bound.size(); i++) {

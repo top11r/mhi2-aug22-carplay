@@ -14,6 +14,28 @@ on is in [chefranov's changelog](https://github.com/chefranov/mhi2-au37x-carplay
   cockpit map opens it only when pressed (chefranov's fix from v1.1.14). **After
   updating, clear the fault once in address 5F.**
 
+## k3346-v1.6.0 — 2026-12-04
+
+The cockpit map set up for each view on its own: map with or without the turn card, where
+the card sits, and the arrival time, compass and speed limit sign; based on k3346-v1.5.0.
+
+- **The cockpit map's options for each view.** *Virtual cockpit map › Infotainment view*
+  and *› Sport and Classic views* each have *Display* (map and turn card, or map only),
+  *Arrival time*, *Compass* and *Speed limit sign*; the Infotainment view also has *Turn
+  card position* (automatic, top, left, right). Sport and Classic keep the card on top.
+  They replace *Phone's arrival time in cockpit map*: an install switches its old view
+  areas and empty street box off, and the arrival time stays ticked in the Infotainment
+  view. With the arrival time in Sport and Classic, those views' map sits a little higher,
+  above the cockpit's street name, which now stays.
+- **Changes apply at the next view change.** The cockpit map now sends each view's own
+  address when the view changes, so a setting changed while CarPlay runs shows when you
+  next switch the view, without a replug (the Sport and Classic move: at the next plug).
+- **Good to know.** Compass and speed limit sign show with Apple Maps only, and only when
+  they are switched on in the iPhone's Maps settings too. With Google Maps, long street
+  names don't fit in the Sport and Classic map when the phone's *Arrival time* is ticked
+  for those views. If a change doesn't show while a route runs, restart the route in the
+  navigation app.
+
 ## k3346-v1.5.0 — 2026-11-30
 
 K3344 and K3345 supported, CarPlay settings reachable while CarPlay is running, and

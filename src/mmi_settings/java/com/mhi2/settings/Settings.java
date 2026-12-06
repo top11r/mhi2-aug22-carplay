@@ -13,20 +13,37 @@ public final class Settings {
     public static final int SCREEN_MAIN = 0;
     public static final int SCREEN_ROUTE_GUIDANCE = 1;
     public static final int SCREEN_COCKPIT_MAP = 2;
+    /* The cockpit map options per view (add-cockpit-url-options D1): the hook reads altscreen_url in the
+     * Infotainment view, altscreen_url_small in Sport and Classic. */
+    public static final int SCREEN_MAP_BIG = 3;
+    public static final int SCREEN_MAP_SMALL = 4;
+    /* The screen each screen's row is on (-1: the main screen is reached from outside). */
+    public static final int[] PARENT = {-1, SCREEN_MAIN, SCREEN_MAIN, SCREEN_COCKPIT_MAP, SCREEN_COCKPIT_MAP};
 
     /* When a change takes effect. */
     public static final int LIVE = 0;
     public static final int NEXT_PLUG = 1;
     public static final int MMI_RESTART = 2;
 
-    /* The cluster address with the phone's arrival time, and the view areas the hook offers iOS:
-     * big view as the hook's default; Sport and Classic at the hook's default height, 20 px lower,
-     * so the arrival time sits inside Audi's street box, which rgd_blank_street keeps empty
-     * (blank-street-box-for-eta, car 2026-11-30). */
-    public static final String ETA_URL = "maps:/car/instrumentcluster?showETA=yes\n";
-    public static final String ETA_AREAS = "0 0 1440 540 360 100 720 280\n"
-        + "0 0 1440 540 110 120 380 320\n"
-        + "0 0 1440 540 520 120 400 320\n";
+    /* The cockpit map addresses libcarplay_hook.so sends: the first line of each file in /mnt/app, else
+     * its built-in path (Sport and Classic: else URL_FILE). Parameter rows each own one key of one. */
+    public static final String URL_FILE = "altscreen_url";
+    public static final String URL_SMALL_FILE = "altscreen_url_small";
+    public static final String URL_PATH = "maps:/car/instrumentcluster";
+    /* libcarplay_hook.so's view areas (x y w h, safe x y w h; read at connect): with the arrival time in
+     * Sport and Classic their safe areas sit higher, so it clears Audi's street name (car, 2026-12-04). */
+    public static final String AREAS_FILE = "altscreen_areas";
+    public static final String SMALL_ETA_AREAS = "0 0 1440 540 360 100 720 280\n"
+        + "0 0 1440 540 110 90 380 305\n"
+        + "0 0 1440 540 520 90 400 305\n";
+    /* Sport and Classic always get the turn card on top: iOS keeps the last side of a session unless
+     * one is sent (add-cockpit-turn-card-position D3). A new small file starts with it. */
+    public static final String SMALL_LAYOUT = "maneuverLayout=topAligned";
+    /* Display rows set the path, not a key: MAP_ONLY = <path>/map, iOS's map-only mode (no turn card;
+     * luka-dev THIRD_PARTY_NAV_APPS.md: Maps kept the card on the root path even with showETA=no). The
+     * side stays the user's: a left or right side still reserves its column, Top none. */
+    public static final String DISPLAY = "<display>";
+    public static final String MAP_ONLY = "map";
 
     /* Route guidance installed: its rows and submenu are shown. */
     public static final String RGD_JAR = "/mnt/app/eso/hmi/lsd/jars/rgd_hook.jar";
@@ -48,13 +65,21 @@ public final class Settings {
         /* off: stock phone tab during CarPlay; GatedPhoneService reads it at every CarPlay connect.
          * Last in the table so the ids of the rows above stay as they were. */
         new Settings("rgd_phone_off", false, NEXT_PLUG, SCREEN_MAIN, RGD_JAR),
-        /* The phone's arrival time: libcarplay_hook.so reads the url and areas when the phone
-         * connects (add-cockpit-eta-option design D2/D3); rgd_hook empties Audi's street box while
-         * the empty marker rgd_blank_street exists (blank-street-box-for-eta). Appended so the ids
-         * above stay. */
-        new Settings("altscreen_url", NEXT_PLUG, SCREEN_COCKPIT_MAP,
-            new String[] {"altscreen_url", "altscreen_areas", "rgd_blank_street"},
-            new String[] {ETA_URL, ETA_AREAS, ""}),
+        /* The phone's arrival time, Apple Maps' speed-limit sign and compass, per view. Appended so the
+         * ids above stay; the first three kept their flags from the single-address menu. */
+        new Settings("altscreen_url", URL_FILE, "showETA", SCREEN_MAP_BIG),
+        new Settings("altscreen_speed_limit", URL_FILE, "showSpeedLimit", SCREEN_MAP_BIG),
+        new Settings("altscreen_compass", URL_FILE, "showCompass", SCREEN_MAP_BIG),
+        new Settings("altscreen_small_eta", URL_SMALL_FILE, "showETA", SCREEN_MAP_SMALL),
+        new Settings("altscreen_small_speed_limit", URL_SMALL_FILE, "showSpeedLimit", SCREEN_MAP_SMALL),
+        new Settings("altscreen_small_compass", URL_SMALL_FILE, "showCompass", SCREEN_MAP_SMALL),
+        /* Map and turn card (default) or map only, per view (add-cockpit-turn-card-position D3). */
+        new Settings("altscreen_display", URL_FILE, DISPLAY, SCREEN_MAP_BIG, new String[] {null, MAP_ONLY}),
+        new Settings("altscreen_small_display", URL_SMALL_FILE, DISPLAY, SCREEN_MAP_SMALL, new String[] {null, MAP_ONLY}),
+        /* Turn card position in the Infotainment view: Automatic = no key. Sport and Classic: always on
+         * top (Settings.SMALL_LAYOUT). */
+        new Settings("altscreen_turn_card", URL_FILE, "maneuverLayout", SCREEN_MAP_BIG,
+            new String[] {null, "topAligned", "leftAligned", "rightAligned"}),
     };
 
     /* Flag file name in /mnt/app. */
@@ -66,9 +91,11 @@ public final class Settings {
     public final int screen;
     /* File that must exist for the row to be shown (the feature it belongs to), or null. */
     public final String requires;
-    /* A text row: files in /mnt/app and the exact text each holds while ticked; null for a marker row. */
-    public final String[] files;
-    public final String[] texts;
+    /* A parameter row: its address file and its key there ("yes" while ticked); null for a marker row. */
+    public final String file;
+    public final String key;
+    /* A combo row: the key's value per choice (null = no key); null for a checkbox. */
+    public final String[] values;
 
     private Settings(String flag, boolean presentMeansTicked, int effect, int screen, String requires) {
         this.flag = flag;
@@ -76,19 +103,26 @@ public final class Settings {
         this.effect = effect;
         this.screen = screen;
         this.requires = requires;
-        this.files = null;
-        this.texts = null;
+        this.file = null;
+        this.key = null;
+        this.values = null;
     }
 
-    /* A text row: ticked = every file holds its text. */
-    private Settings(String flag, int effect, int screen, String[] files, String[] texts) {
+    /* A parameter row: ticked = the file's address has key=yes; the hook reads it at the next plug. */
+    private Settings(String flag, String file, String key, int screen) {
+        this(flag, file, key, screen, null);
+    }
+
+    /* A combo row: the choice is the key's value in the file; also read at the next plug. */
+    private Settings(String flag, String file, String key, int screen, String[] values) {
         this.flag = flag;
         this.presentMeansTicked = true;
-        this.effect = effect;
+        this.effect = NEXT_PLUG;
         this.screen = screen;
         this.requires = null;
-        this.files = files;
-        this.texts = texts;
+        this.file = file;
+        this.key = key;
+        this.values = values;
     }
 
     /* Text key of the row's hint, or null if the row has none. */
