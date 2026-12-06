@@ -4,23 +4,33 @@ Each release is on the [Releases](https://github.com/top11r/mhi2-aug22-carplay/r
 page, with a ready-made SD card archive. The history of the project this build is based
 on is in [chefranov's changelog](https://github.com/chefranov/mhi2-au37x-carplay/blob/main/CHANGELOG.md).
 
-## Unreleased
+## k3346-v1.7.0 — 2026-12-06
 
-- **Touchpad cursor** (ported from [luka-dev's MMI touch cursor](https://github.com/luka-dev/mib2q-carplay-rgi/blob/main/docs/reference/MMI_TOUCH_CURSOR.md)).
-  A finger on the MMI touchpad moves a ring over CarPlay; press the knob to click, slide
-  two fingers to drag, pinch to zoom; turning the knob hides it. It replaces the
-  touchpad as arrow keys (`dpad_hook.jar`, removed on install). *CarPlay settings ›
-  Controls* has *Touchpad Mode* (Cursor, D-pad) and *Cursor Speed* (Very Slow, Slow,
-  Normal, Fast); both apply at once. The ring needs route guidance; without it the
-  touchpad works as a D-pad. Leave it all out with `TOUCHPAD=0` / `NO_TOUCHPAD`
-  (`DPAD=0` / `NO_DPAD` still work).
-- **No more fault 01556 / B200087 "software incompatible" in address 5F.** With the
-  cockpit map installed, the CarPlay session opened `/mnt/app` for writing as it
-  started; when the phone connected straight after power-on, that collided with the
-  head unit's software check, which then stored the fault again after every clear.
-  Nothing opens `/mnt/app` at start-up any more; the steering-wheel switch for the
-  cockpit map opens it only when pressed (chefranov's fix from v1.1.14). **After
-  updating, clear the fault once in address 5F.**
+**The MMI touchpad is a cursor over CarPlay.** A finger on the touchpad moves a ring
+across the CarPlay screen: point and tap, as on a touch screen, instead of stepping
+through items. Ported from
+[luka-dev's MMI touch cursor](https://github.com/luka-dev/mib2q-carplay-rgi/blob/main/docs/reference/MMI_TOUCH_CURSOR.md);
+based on k3346-v1.6.0.
+
+- **Point and click:** move a finger on the touchpad to move the ring; press the knob to
+  tap where it is.
+- **Drag and pinch:** slide two fingers to drag (pan a map, scroll a list); pinch to zoom.
+- **Out of the way:** turning the knob hides the ring.
+- **Your choice:** *CarPlay settings › Controls* has *Touchpad Mode* (Cursor, or D-pad,
+  where swipes move between items) and *Cursor Speed* (Very Slow, Slow, Normal, Fast).
+  Both apply at once.
+- **Good to know:** the ring needs route guidance; without it the touchpad works as a
+  D-pad. The cursor replaces the touchpad as arrow keys (`dpad_hook.jar`, removed on
+  install). Leave it all out with `TOUCHPAD=0` / `NO_TOUCHPAD` (`DPAD=0` / `NO_DPAD`
+  still work).
+
+**Also fixed: fault 01556 / B200087 "software incompatible" in address 5F.** With the
+cockpit map installed, the CarPlay session opened `/mnt/app` for writing as it started;
+when the phone connected straight after power-on, that collided with the head unit's
+software check, which then stored the fault again after every clear. Nothing opens
+`/mnt/app` at start-up any more; the steering-wheel switch for the cockpit map opens it
+only when pressed (chefranov's fix from v1.1.14). **After updating, clear the fault once
+in address 5F.**
 
 ## k3346-v1.6.0 — 2026-12-04
 

@@ -97,6 +97,8 @@ ssh root@172.16.250.248 'sh /mnt/app/root/carplay/install.sh'
 ```
 
 Running the installer again upgrades in place and keeps the settings chosen in the car.
+**Updating from k3346-v1.6.0 or older:** if address 5F holds fault 01556 / B200087
+"software incompatible", clear it once after the update; it no longer comes back.
 
 | Option | Cable | SD card (empty file in `mod/carplay/`) |
 |---|---|---|
@@ -222,6 +224,9 @@ then restart the MMI.
 - **`libcarplay_hook.so`**: patched for the K3346 CarPlay library: the cluster stream's
   socket family, the session key's offset, `TCP_NODELAY` on the link to the cluster-map
   renderer (smooth zoom), and roller zoom steps 262 ms apart (no skipped steps).
+- **`/mnt/app` stays read-only**: nothing opens it for writing when CarPlay starts
+  (chefranov's v1.1.14 fix: at power-on that stored fault 01556 in 5F). The roller's
+  map switch and the settings menu open it only for their own write and close it again.
 - **`altscreen_render`** (the cluster-map renderer): decodes a frame as soon as one is
   waiting instead of only when five are buffered (it can catch up after bursts), and
   passes the hardware decoder timestamp 0, so it no longer drops frames it considers late.
