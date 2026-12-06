@@ -74,6 +74,7 @@ public class HostCheck {
             "one parent, event, title and focus id per screen");
         notes();
         paramRows();
+        touchpadRows();
 
         System.out.println("host check: " + (failures == 0 ? "ok" : failures + " failed"));
         System.exit(failures == 0 ? 0 : 1);
@@ -87,7 +88,7 @@ public class HostCheck {
         String order = "";
         for (int i = 0; i < Settings.ALL.length; i++) {
             Settings s = Settings.ALL[i];
-            if (s.screen >= Settings.SCREEN_COCKPIT_MAP) {
+            if (s.screen >= Settings.SCREEN_COCKPIT_MAP && s.screen <= Settings.SCREEN_MAP_SMALL) {
                 order += s.screen + ":" + s.flag + " ";
             }
             for (int k = 0; s.key != null && k < keys.length; k++) {
@@ -284,6 +285,68 @@ public class HostCheck {
                     combos[k].flag + " choice " + c + " has a text");
             }
         }
+    }
+
+    /* add-touch-cursor: Controls, the last submenu of the main screen (so its row sits right before
+     * "Restart CarPlay"), with Touchpad Mode and Cursor Speed as whole files in /mnt/app, read as
+     * touch_cursor.jar's TouchSettings reads them, live and without a note. */
+    private static void touchpadRows() throws Exception {
+        Settings mode = null, speed = null;
+        for (int i = 0; i < Settings.ALL.length; i++) {
+            if (Settings.ALL[i].flag.equals("touchpad_dpad")) mode = Settings.ALL[i];
+            if (Settings.ALL[i].flag.equals("touchpad_cursor_speed")) speed = Settings.ALL[i];
+        }
+        check(mode != null && speed != null, "touchpad rows exist");
+        check(Settings.PARENT[Settings.SCREEN_CONTROLS] == Settings.SCREEN_MAIN
+            && Settings.SCREEN_CONTROLS == Settings.PARENT.length - 1, "Controls: last submenu of the main screen");
+        check(mode.screen == Settings.SCREEN_CONTROLS && speed.screen == Settings.SCREEN_CONTROLS, "touchpad rows on Controls");
+        check(mode.effect == Settings.LIVE && speed.effect == Settings.LIVE, "touchpad rows act at once (no note)");
+        check(mode.key == null && "touchpad_dpad".equals(mode.file) && speed.key == null
+            && "touchpad_cursor_speed".equals(speed.file), "touchpad rows are their own files");
+
+        Class store = Class.forName("com.mhi2.settings.store.FlagStore");
+        Method choice = store.getDeclaredMethod("choice", new Class[] {File.class, String.class, String.class, String[].class});
+        Method write = store.getDeclaredMethod("writeFileChoice", new Class[] {File.class, String.class, String.class});
+        choice.setAccessible(true);
+        write.setAccessible(true);
+        File dir = File.createTempFile("touchpad", "");
+        dir.delete();
+        dir.mkdir();
+        File dpad = new File(dir, "touchpad_dpad"), fast = new File(dir, "touchpad_cursor_speed");
+        check(pickOf(choice, dir, mode) == 0 && pickOf(choice, dir, speed) == 2, "default: Cursor, Normal");
+        write.invoke(null, new Object[] {dir, speed.file, speed.values[3]});
+        check(read(fast).equals("fast\n") && pickOf(choice, dir, speed) == 3, "Fast: the file holds fast");
+        write.invoke(null, new Object[] {dir, speed.file, speed.values[0]});
+        check(read(fast).equals("very_slow\n") && pickOf(choice, dir, speed) == 0, "Very Slow");
+        write.invoke(null, new Object[] {dir, speed.file, speed.values[2]});
+        check(!fast.exists() && pickOf(choice, dir, speed) == 2, "back to Normal: the file is gone");
+        writeFile(fast, "turbo");
+        check(pickOf(choice, dir, speed) == 2, "unknown speed reads as Normal");
+        fast.delete();
+        write.invoke(null, new Object[] {dir, mode.file, mode.values[1]});
+        check(dpad.exists() && pickOf(choice, dir, mode) == 1, "D-pad: the marker exists");
+        writeFile(dpad, "");
+        check(pickOf(choice, dir, mode) == 1, "any marker means D-pad, as TouchSettings reads it");
+        write.invoke(null, new Object[] {dir, mode.file, mode.values[0]});
+        check(!dpad.exists() && pickOf(choice, dir, mode) == 0, "Cursor: no marker");
+        dir.delete();
+
+        Method text = TerminalModeIds.class.getDeclaredMethod("text", new Class[] {int.class});
+        text.setAccessible(true);
+        Settings[] rows = {mode, speed};
+        for (int k = 0; k < rows.length; k++) {
+            int row = java.util.Arrays.asList(Settings.ALL).indexOf(rows[k]);
+            check(rows[k].values.length <= TerminalModeIds.CHOICES, rows[k].flag + ": choice text ids fit");
+            for (int c = 0; c < rows[k].values.length; c++) {
+                check(text.invoke(null, new Object[] {new Integer(TerminalModeIds.FIRST_TEXT_CHOICE + TerminalModeIds.CHOICES * row + c)}) != null,
+                    rows[k].flag + " choice " + c + " has a text");
+            }
+        }
+        check(text.invoke(null, new Object[] {new Integer(TerminalModeIds.TEXT_SCREENS[Settings.SCREEN_CONTROLS])}) != null, "Controls has a title");
+    }
+
+    private static int pickOf(Method choice, File dir, Settings s) throws Exception {
+        return ((Integer)choice.invoke(null, new Object[] {dir, s.file, s.key, s.values})).intValue();
     }
 
     private static void pick(Method write, File dir, Settings card, int c) throws Exception {

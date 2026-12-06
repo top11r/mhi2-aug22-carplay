@@ -37,5 +37,14 @@
   "rgd_phone_off.hint": "Дзвінки CarPlay: відповідь, утримання.",
   "note.restarted": "CarPlay перезапущено. Підключіть iPhone знову.",
   "note.not_saved": "Не вдалося зберегти налаштування.",
-  "note.next_plug": "Набуде чинності після повторного підключення iPhone."
+  "note.next_plug": "Набуде чинності після повторного підключення iPhone.",
+  "screen.controls": "Керування",
+  "touchpad_dpad": "Режим тачпада",
+  "touchpad_dpad.default": "Курсор",
+  "touchpad_dpad.dpad": "D-pad",
+  "touchpad_cursor_speed": "Швидкість курсора",
+  "touchpad_cursor_speed.very_slow": "Дуже повільно",
+  "touchpad_cursor_speed.slow": "Повільно",
+  "touchpad_cursor_speed.default": "Звичайна",
+  "touchpad_cursor_speed.fast": "Швидко"
 }

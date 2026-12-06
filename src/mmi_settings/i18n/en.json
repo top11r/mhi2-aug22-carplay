@@ -37,5 +37,14 @@
   "rgd_phone_off.hint": "CarPlay calls: answer, hold, mute.",
   "note.restarted": "CarPlay restarted. Plug in the iPhone again.",
   "note.not_saved": "The setting could not be saved.",
-  "note.next_plug": "Takes effect when the iPhone connects again."
+  "note.next_plug": "Takes effect when the iPhone connects again.",
+  "screen.controls": "Controls",
+  "touchpad_dpad": "Touchpad Mode",
+  "touchpad_dpad.default": "Cursor",
+  "touchpad_dpad.dpad": "D-pad",
+  "touchpad_cursor_speed": "Cursor Speed",
+  "touchpad_cursor_speed.very_slow": "Very Slow",
+  "touchpad_cursor_speed.slow": "Slow",
+  "touchpad_cursor_speed.default": "Normal",
+  "touchpad_cursor_speed.fast": "Fast"
 }
