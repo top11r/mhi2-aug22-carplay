@@ -4,7 +4,10 @@ Each release is on the [Releases](https://github.com/top11r/mhi2-aug22-carplay/r
 page, with a ready-made SD card archive. The history of the project this build is based
 on is in [chefranov's changelog](https://github.com/chefranov/mhi2-au37x-carplay/blob/main/CHANGELOG.md).
 
-## Unreleased
+## k3346-v1.7.0 — 2026-12-06
+
+The MMI touchpad as a cursor over CarPlay, and no more fault 01556 in address 5F;
+based on k3346-v1.6.0.
 
 - **Touchpad cursor** (ported from [luka-dev's MMI touch cursor](https://github.com/luka-dev/mib2q-carplay-rgi/blob/main/docs/reference/MMI_TOUCH_CURSOR.md)).
   A finger on the MMI touchpad moves a ring over CarPlay; press the knob to click, slide
