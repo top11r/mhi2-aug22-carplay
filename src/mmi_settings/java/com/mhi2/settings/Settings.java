@@ -94,10 +94,12 @@ public final class Settings {
         new Settings("touchpad_dpad", new String[] {null, "dpad"}, SCREEN_CONTROLS, TOUCH_JAR),
         new Settings("touchpad_cursor_speed", new String[] {"very_slow", "slow", null, "fast"}, SCREEN_CONTROLS, TOUCH_JAR),
         /* console_keys.jar's ConsoleKeys reads them at every key tap (add-console-keys): NAV/MAP, MEDIA and
-         * TEL open CarPlay unless their marker exists. RADIO stays stock: it could only open Now Playing too. */
+         * TEL open CarPlay, RADIO Now Playing, unless their marker exists. install.sh writes
+         * console_key_radio_off with the first console_keys.jar: RADIO stays the radio until ticked. */
         new Settings("console_key_nav_off", false, LIVE, SCREEN_CONSOLE_KEYS, null),
         new Settings("console_key_media_off", false, LIVE, SCREEN_CONSOLE_KEYS, null),
         new Settings("console_key_tel_off", false, LIVE, SCREEN_CONSOLE_KEYS, null),
+        new Settings("console_key_radio_off", false, LIVE, SCREEN_CONSOLE_KEYS, null),
     };
 
     /* Flag file name in /mnt/app. */

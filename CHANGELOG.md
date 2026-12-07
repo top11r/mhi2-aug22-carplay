@@ -9,7 +9,8 @@ on is in [chefranov's changelog](https://github.com/chefranov/mhi2-au37x-carplay
 - **Console keys open CarPlay.** While CarPlay is connected, a tap on NAV/MAP opens the
   CarPlay map, TEL the phone and MEDIA Now Playing, instead of leaving CarPlay. Each key
   has its own setting in *CarPlay settings › Controls › Console keys*: untick MEDIA to
-  keep it for the SD card. RADIO stays the radio. Ported from
+  keep it for the SD card. RADIO stays the radio unless you tick it there: then it opens
+  Now Playing, as in luka-dev's default. Ported from
   [luka-dev's](https://github.com/luka-dev/mib2q-carplay-rgi) feature by hxsseeb.
   It can be left out at install with `CONSOLE_KEYS=0` (an empty `NO_CONSOLE_KEYS` on the
   card), as the touchpad cursor with `TOUCHPAD=0`. Both now hang off one new jar,
