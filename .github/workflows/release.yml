@@ -24,6 +24,16 @@ jobs:
           set -eu
           unzip -Z1 bin/mmi_settings.jar | grep -qx de/audi/tghu/terminalmode/hmi/Activator.class \
             || { echo "bin/mmi_settings.jar missing or incomplete"; exit 1; }
+          # Only carplay_hooks.jar may carry the patched stock CarPlay controller: two copies on
+          # the HMI classpath would load in an undefined order.
+          c=de/audi/app/terminalmode/dsi/carplay/CarplayDSILifecycleController.class
+          unzip -Z1 bin/carplay_hooks.jar | grep -qx "$c" || { echo "bin/carplay_hooks.jar: missing $c"; exit 1; }
+          for j in bin/*.jar; do
+            [ "$j" = bin/carplay_hooks.jar ] && continue
+            if unzip -Z1 "$j" | grep -qx "$c"; then echo "$j: carries $c too"; exit 1; fi
+          done
+          unzip -Z1 bin/console_keys.jar | grep -qx com/mhi2/keys/ConsoleKeys.class \
+            || { echo "bin/console_keys.jar missing or incomplete"; exit 1; }
           for e in com/mhi2/carplay/rgd/vc-text.bin META-INF/UNICODE-LICENSE.txt; do
             unzip -Z1 bin/rgd_hook.jar | grep -qx "$e" || { echo "bin/rgd_hook.jar: missing $e"; exit 1; }
           done

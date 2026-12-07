@@ -23,9 +23,10 @@ compiler, and Docker with luka-dev's `qnx65-armv7-toolchain:8.5` image (`QNX_IMA
 as for `src/carplay_tel`.
 
 The build compiles the jar for the head unit's J9 (Java 1.4 class files) and fails on
-any regex API (J9 Foundation has none), patches the stock classes with
-`tools/HookPatch.java` (each hook must match exactly one site, and each patched method
-must pass ASM's verifier), runs the Java host tests in `test/` and the C host tests in
+any regex API (J9 Foundation has none), patches the stock `VirtualButton` with
+`../carplay_hooks/tools/HookPatch.java` (each hook must match exactly one site, and each
+patched method must pass ASM's verifier; the CarPlay controller hooks are in
+`carplay_hooks.jar`, which calls `TouchHook`, and must be installed with this jar), runs the Java host tests in `test/` and the C host tests in
 `test/native/` (ASan/UBSan), cross-builds `cursor_render` and `libtouch_pinch.so`, and
 checks that the library exports only its four seams. It then writes
 `bin/touch_cursor.jar`, `bin/cursor_render` and `bin/libtouch_pinch.so`. A failure
@@ -69,8 +70,8 @@ at most every 250 ms. Log: `/tmp/touch_cursor.log`.
 | `CarplayBus` | luka-dev's | two instances on ports of their own instead of the singleton on 19810 (chefranov's bus) |
 | `PinchTransport` | luka-dev's | package; the pinch bus instance |
 | `CursorPad` | luka-dev's | session keyed on the stock controller; settings from `TouchSettings`; gate on the `rgd_hook` display entry; no `PadTrace`; no ring growth while driving (no vehicle speed yet) |
-| `TouchHooks`, `TouchSettings`, `Log` | new | the stock-controller entry points in place of his patched `CarplayDSILifecycleController` |
-| `tools/HookPatch.java` | luka-dev's `TouchpadWidgetPatch` | plus the controller hooks |
+| `TouchHooks`, `TouchHook`, `TouchSettings`, `Log` | new | the stock-controller entry points in place of his patched `CarplayDSILifecycleController`, called through `carplay_hooks.jar` |
+| `../carplay_hooks/tools/HookPatch.java` | luka-dev's `TouchpadWidgetPatch` | plus the controller hooks (for `carplay_hooks.jar`) |
 | `test/PadGesturesTest`, `TouchpadControllerTest`, `CursorClickTest` | luka-dev's | package; the K3346 session and settings |
 | `native/cursor_overlay.c/.h`, `pinch.c/.h`, `test/native/cursor_*_test.c` | luka-dev's | include paths; one log line; displayable 99 instead of 97 (97 is chefranov's cockpit render window on K3346) |
 | `native/framework/*` | new | luka-dev's `bus_*`/`LOG_*` names over a small client of the jar's channels |

@@ -11,6 +11,9 @@ on is in [chefranov's changelog](https://github.com/chefranov/mhi2-au37x-carplay
   has its own setting in *CarPlay settings › Controls › Console keys*: untick MEDIA to
   keep it for the SD card. RADIO stays the radio. Ported from
   [luka-dev's](https://github.com/luka-dev/mib2q-carplay-rgi) feature by hxsseeb.
+  It can be left out at install with `CONSOLE_KEYS=0` (an empty `NO_CONSOLE_KEYS` on the
+  card), as the touchpad cursor with `TOUCHPAD=0`. Both now hang off one new jar,
+  `carplay_hooks.jar`, installed while either is on.
 
 ## k3346-v1.7.0 — 2026-12-06
 

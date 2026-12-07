@@ -109,6 +109,7 @@ Running the installer again upgrades in place and keeps the settings chosen in t
 | leave out route guidance and the cluster map | `RGI=0 sh install.sh` | `NO_RGI` |
 | leave out only the cluster map | `ALTSCREEN=0 sh install.sh` | `NO_ALTSCREEN` |
 | leave out the touchpad cursor (stock touchpad) | `TOUCHPAD=0 sh install.sh` | `NO_TOUCHPAD` |
+| leave out the console keys opening CarPlay | `CONSOLE_KEYS=0 sh install.sh` | `NO_CONSOLE_KEYS` |
 | leave out the album art in the virtual cockpit | `COVERART=0 sh install.sh` | `NO_COVERART` |
 | leave out the parking-sensor popup beside CarPlay | `PDC=0 sh install.sh` | `NO_PDC` |
 | let unknown jars through | `IGNORE_CONFLICTS=1 sh install.sh` | `IGNORE_CONFLICTS` |
@@ -284,6 +285,11 @@ below, which is under GPL-3.0-or-later:
   by top11r (see [`src/touch_cursor/LICENSE`](src/touch_cursor/LICENSE)). It is built
   with `src/touch_cursor/build.sh` (ASM, a QNX 6.5 toolchain container and a stock
   `lsd.jar` converted from your own unit).
+- [`src/carplay_hooks`](src/carplay_hooks) (`bin/carplay_hooks.jar`, the one patched copy of
+  the stock CarPlay controller, which calls the touchpad cursor and the console keys) and
+  [`src/console_keys`](src/console_keys) (`bin/console_keys.jar`, NAV/MAP, MEDIA and TEL open
+  CarPlay, after luka-dev's console keys by hxsseeb), GPL-3.0-or-later, top11r. Built with
+  each folder's `build.sh` and a stock `lsd.jar` (carplay_hooks also needs ASM).
 - [`src/pdc_hook`](src/pdc_hook) (`bin/pdc_hook.jar`, the parking-sensor popup beside
   CarPlay), luka-dev's GPL-3.0-or-later code ported by top11r (see
   [`src/pdc_hook/LICENSE`](src/pdc_hook/LICENSE)); its replacements of stock HMI

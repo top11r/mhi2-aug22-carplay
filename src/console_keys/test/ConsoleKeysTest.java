@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 top11r
-package com.mhi2.touch;
+package com.mhi2.keys;
 
+import com.mhi2.hooks.CarplayHooks;
 import de.audi.atip.hmi.model.ButtonListener;
 import de.audi.atip.hmi.model.ButtonModel;
 import java.io.File;
@@ -37,24 +38,16 @@ public final class ConsoleKeysTest {
         }
     }
 
-    static void session(Object controller) throws Exception {
-        java.lang.reflect.Field f = TouchHooks.class.getDeclaredField("session");
-        f.setAccessible(true);
-        f.set(null, controller);
-    }
-
     static void marker(File dir, String name, boolean on) throws Exception {
         File f = new File(dir, name);
         if (on) f.createNewFile(); else f.delete();
-        TouchSettings.invalidate();
     }
 
     public static void main(String[] args) throws Exception {
         File dir = File.createTempFile("consolekeys", "");
         dir.delete();
         dir.mkdir();
-        TouchSettings.dir = dir.getPath() + "/";
-        TouchSettings.invalidate();
+        ConsoleKeys.dir = dir.getPath() + "/";
         Controller c = new Controller();
         c.dsiCarplay = Proxy.newProxyInstance(DSICarplay.class.getClassLoader(), new Class[] {DSICarplay.class},
             new InvocationHandler() {
@@ -83,18 +76,19 @@ public final class ConsoleKeysTest {
             models[i].setButtonListener(stock[i]);
             ConsoleKeys.wrap(models[i], i, null, c);
         }
-        ButtonListener nav = (ButtonListener) TouchHooks.field(models[0], "buttonListener");
+        ButtonListener nav = (ButtonListener) CarplayHooks.field(models[0], "buttonListener");
         check(nav instanceof ConsoleKeys.Wrapper, "NAV wrapped");
 
         nav.keyTyped(0, 0, 0);
         check(stock[0].typed == 1 && screens.isEmpty(), "no CarPlay session: stock");
 
-        session(c);
-        check(TouchSettings.consoleKey(0) && TouchSettings.consoleKey(1) && TouchSettings.consoleKey(2),
+        ConsoleKeys hook = new ConsoleKeys();
+        check(hook.inputFeatures(c, 9) == 9, "session start: inputFeatures unchanged");
+        check(ConsoleKeys.enabled(0) && ConsoleKeys.enabled(1) && ConsoleKeys.enabled(2),
             "defaults: NAV, MEDIA, TEL on");
         int[] want = {3, 5, 2};
         for (int i = 0; i < n; i++) {
-            ButtonListener w = (ButtonListener) TouchHooks.field(models[i], "buttonListener");
+            ButtonListener w = (ButtonListener) CarplayHooks.field(models[i], "buttonListener");
             screens.clear();
             w.keyTyped(0, 0, 0);
             check(screens.size() == 1 && ((Integer) screens.get(0)).intValue() == want[i] && stock[i].typed == (i == 0 ? 1 : 0),
@@ -106,28 +100,31 @@ public final class ConsoleKeysTest {
         nav.keyTyped(0, 0, 1);
         check(stock[0].typed == 2 && screens.isEmpty(), "another terminal: stock");
 
-        ButtonListener media = (ButtonListener) TouchHooks.field(models[1], "buttonListener");
-        marker(dir, TouchSettings.CONSOLE_KEY[1], true);
+        ButtonListener media = (ButtonListener) CarplayHooks.field(models[1], "buttonListener");
+        marker(dir, ConsoleKeys.MARKER[1], true);
         media.keyTyped(0, 0, 0);
         check(stock[1].typed == 1 && screens.isEmpty(), "MEDIA unticked: stock (SD card)");
-        marker(dir, TouchSettings.CONSOLE_KEY[1], false);
+        marker(dir, ConsoleKeys.MARKER[1], false);
         nav.keyTyped(0, 0, 0);
         check(screens.size() == 1, "NAV still opens CarPlay");
-        marker(dir, TouchSettings.CONSOLE_KEY[0], true);
+        marker(dir, ConsoleKeys.MARKER[0], true);
         screens.clear();
         nav.keyTyped(0, 0, 0);
         check(stock[0].typed == 3 && screens.isEmpty(), "NAV unticked: stock");
-        marker(dir, TouchSettings.CONSOLE_KEY[0], false);
+        marker(dir, ConsoleKeys.MARKER[0], false);
 
         ConsoleKeys.wrap(models[0], 0, null, c);
-        ButtonListener again = (ButtonListener) TouchHooks.field(models[0], "buttonListener");
+        ButtonListener again = (ButtonListener) CarplayHooks.field(models[0], "buttonListener");
         check(again != nav && ((ConsoleKeys.Wrapper) again).stock == stock[0], "a second wrap keeps the stock listener");
 
-        ConsoleKeys.uninstall();
+        hook.stop(new Object());
+        check(CarplayHooks.field(models[0], "buttonListener") != stock[0], "another controller's stop leaves the keys wrapped");
+        hook.stop(c);
         for (int i = 0; i < n; i++) {
-            check(TouchHooks.field(models[i], "buttonListener") == stock[i], "key " + ConsoleKeys.MODEL[i] + " restored");
+            check(CarplayHooks.field(models[i], "buttonListener") == stock[i], "key " + ConsoleKeys.MODEL[i] + " restored");
         }
-        session(null);
+        nav.keyTyped(0, 0, 0);
+        check(stock[0].typed == 4, "after the session: stock");
         dir.delete();
         if (failures > 0) System.exit(1);
         System.out.println("ConsoleKeys: screens, stock fallbacks, settings and restore PASS");

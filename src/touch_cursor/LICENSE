@@ -9,8 +9,8 @@ This applies to everything in the src/touch_cursor directory. The rest of this
 repository is under its own licence (see the LICENSE file at the top); its
 additional linking permission does not apply here.
 
-tools/HookPatch.java patches stock HMI classes at build time: the stock classes
-belong to their owners and are not part of this repository.
+../carplay_hooks/tools/HookPatch.java patches stock HMI classes at build time: the
+stock classes belong to their owners and are not part of this repository.
 
 This program is free software: you can redistribute it and/or modify it
 under the terms of the GNU General Public License as published by the Free

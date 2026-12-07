@@ -9,9 +9,6 @@ package com.mhi2.touch;
 final class TouchSettings {
     static final String DPAD = "touchpad_dpad";
     static final String SPEED = "touchpad_cursor_speed";
-    /* Console keys (add-console-keys), in ConsoleKeys.MODEL order: NAV/MAP, MEDIA and TEL open CarPlay
-     * unless their marker exists. */
-    static final String[] CONSOLE_KEY = {"console_key_nav_off", "console_key_media_off", "console_key_tel_off"};
     /* luka-dev's presets (linear gain, screen px per pad unit on the 45 mm / 1024 u B9 pad). */
     static final double VERY_SLOW = 0.36, SLOW = 0.54, NORMAL = 0.72, FAST = 0.96;
     private static final long REFRESH_MS = 250L;
@@ -20,7 +17,6 @@ final class TouchSettings {
     private static long readAt;
     private static boolean cursor = true;
     private static double gain = NORMAL;
-    private static final boolean[] consoleKey = new boolean[CONSOLE_KEY.length];
 
     private TouchSettings() {
     }
@@ -33,12 +29,6 @@ final class TouchSettings {
     static synchronized double gain() {
         refresh();
         return gain;
-    }
-
-    /* Whether console key i (ConsoleKeys.MODEL order) opens CarPlay. */
-    static synchronized boolean consoleKey(int i) {
-        refresh();
-        return consoleKey[i];
     }
 
     static synchronized void invalidate() {
@@ -57,9 +47,6 @@ final class TouchSettings {
         if (readAt != 0L && now >= readAt && now - readAt < REFRESH_MS) return;
         readAt = now;
         cursor = !exists(DPAD);
-        for (int i = 0; i < CONSOLE_KEY.length; i++) {
-            consoleKey[i] = !exists(CONSOLE_KEY[i]);
-        }
         gain = gainFor(read(dir + SPEED));
     }
 

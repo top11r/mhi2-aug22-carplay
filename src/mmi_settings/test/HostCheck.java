@@ -305,6 +305,8 @@ public class HostCheck {
         check(Settings.PARENT[Settings.SCREEN_CONSOLE_KEYS] == Settings.SCREEN_CONTROLS, "Console keys below Controls");
         check(mode.screen == Settings.SCREEN_CONTROLS && speed.screen == Settings.SCREEN_CONTROLS, "touchpad rows on Controls");
         check(mode.effect == Settings.LIVE && speed.effect == Settings.LIVE, "touchpad rows act at once (no note)");
+        check(Settings.TOUCH_JAR.equals(mode.requires) && Settings.TOUCH_JAR.equals(speed.requires),
+            "touchpad rows only with touch_cursor.jar (Controls also holds the console keys)");
         check(mode.key == null && "touchpad_dpad".equals(mode.file) && speed.key == null
             && "touchpad_cursor_speed".equals(speed.file), "touchpad rows are their own files");
 

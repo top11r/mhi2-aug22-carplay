@@ -9,8 +9,8 @@ import de.audi.app.terminalmode.keyevents.TouchEvent;
 import de.audi.atip.base.IFrameworkAccess;
 import org.dsi.ifc.carplay.DSICarplay;
 
-/* Entry points the build patches into the stock CarPlay DSI controller (tools/HookPatch.java,
- * design D1). Each takes the stock CarplayDSILifecycleController as `controller`; its private
+/* The touch cursor's part of the stock CarPlay DSI controller hooks: carplay_hooks.jar's patched
+ * controller calls CarplayHooks, which calls these through TouchHook. Each takes the stock CarplayDSILifecycleController as `controller`; its private
  * fw, configuration and dsiCarplay are read by reflection. The routing inside follows
  * luka-dev's patched CarplayDSILifecycleController (mib2q-carplay-rgi, MHI2Q-2026-12-06).
  * Nothing here may throw into the stock code: every entry catches and falls back to stock. */
@@ -39,7 +39,6 @@ public final class TouchHooks {
             TouchSettings.invalidate();
             installDpad(controller);
             IFrameworkAccess fw = (IFrameworkAccess) field(controller, "fw");
-            ConsoleKeys.install(fw, controller);
             ITerminalModeConfiguration cfg = (ITerminalModeConfiguration) field(controller, "configuration");
             DSICarplay dsi = (DSICarplay) field(controller, "dsiCarplay");
             if (fw != null && cfg != null && dsi != null && CursorPad.start(fw, cfg, controller, dsi)) {
@@ -60,7 +59,6 @@ public final class TouchHooks {
             CursorPad.ending(controller);
             if (session == controller) {
                 session = null;
-                ConsoleKeys.uninstall();
                 TouchpadController.getInstance().setTouchSink(null);
             }
         } catch (Throwable t) {
@@ -165,25 +163,8 @@ public final class TouchHooks {
         });
     }
 
-    private static final java.util.Hashtable FIELDS = new java.util.Hashtable();
-
-    /* A private field of the stock controller (or of a superclass), cached per class and name. */
+    /* A private field of the stock controller (or of a superclass). */
     static Object field(Object owner, String name) throws Exception {
-        Class c = owner.getClass();
-        String k = c.getName() + "#" + name;
-        java.lang.reflect.Field f = (java.lang.reflect.Field) FIELDS.get(k);
-        if (f == null) {
-            for (Class s = c; s != null && f == null; s = s.getSuperclass()) {
-                try {
-                    f = s.getDeclaredField(name);
-                } catch (NoSuchFieldException e) {
-                    /* look in the superclass */
-                }
-            }
-            if (f == null) throw new NoSuchFieldException(k);
-            f.setAccessible(true);
-            FIELDS.put(k, f);
-        }
-        return f.get(owner);
+        return com.mhi2.hooks.CarplayHooks.field(owner, name);
     }
 }

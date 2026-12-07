@@ -308,7 +308,8 @@ public class TerminalModeScreenFactoryExt extends TerminalModeScreenFactory {
         }
         for (int sub = Settings.SCREEN_MAIN + 1; sub < Settings.PARENT.length; sub++) {
             boolean installed = sub == Settings.SCREEN_ROUTE_GUIDANCE ? new File(Settings.RGD_JAR).exists()
-                : sub == Settings.SCREEN_CONTROLS ? new File(Settings.TOUCH_JAR).exists()
+                : sub == Settings.SCREEN_CONTROLS ? new File(Settings.TOUCH_JAR).exists() || new File(Settings.KEYS_JAR).exists()
+                : sub == Settings.SCREEN_CONSOLE_KEYS ? new File(Settings.KEYS_JAR).exists()
                 : sub != Settings.SCREEN_COCKPIT_MAP || FlagStore.isPresent(TerminalModeIds.COCKPIT_MAP_FLAG);
             if (Settings.PARENT[sub] == which && installed) {
                 rows.add(submenuRow(sub));

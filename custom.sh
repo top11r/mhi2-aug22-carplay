@@ -19,7 +19,8 @@
 # To install everything except route guidance, put an empty file named NO_RGI
 # on the card beside install.sh; to leave out only the CarPlay map in the
 # cluster, one named NO_ALTSCREEN.  An empty NO_TOUCHPAD (or NO_DPAD) file
-# leaves out the touchpad cursor, an empty NO_COVERART file the album art in the
+# leaves out the touchpad cursor, an empty NO_CONSOLE_KEYS file the console keys
+# opening CarPlay, an empty NO_COVERART file the album art in the
 # virtual cockpit, an empty NO_PDC file the parking popup beside CarPlay.
 # If the installer stops on jars it does not
 # know and you are sure they are harmless, an empty IGNORE_CONFLICTS file lets
@@ -88,6 +89,11 @@ else
         echo "NO_TOUCHPAD marker present - installing without the touchpad cursor"
         D=0
     fi
+    K=1
+    if [ -f "$PAYLOAD/NO_CONSOLE_KEYS" ]; then
+        echo "NO_CONSOLE_KEYS marker present - installing without the console keys opening CarPlay"
+        K=0
+    fi
     C=1
     if [ -f "$PAYLOAD/NO_COVERART" ]; then
         echo "NO_COVERART marker present - installing without the album art in the virtual cockpit"
@@ -103,7 +109,7 @@ else
         echo "IGNORE_CONFLICTS marker present - unknown jars will not stop the install"
         I=1
     fi
-    SRC_DIR="$PAYLOAD" RGI=$R ALTSCREEN=$A DPAD=$D COVERART=$C PDC=$P IGNORE_CONFLICTS=$I \
+    SRC_DIR="$PAYLOAD" RGI=$R ALTSCREEN=$A DPAD=$D CONSOLE_KEYS=$K COVERART=$C PDC=$P IGNORE_CONFLICTS=$I \
         sh "$PAYLOAD/install.sh"
     RC=$?
     RUN_LOG=/tmp/carplay_install.log
