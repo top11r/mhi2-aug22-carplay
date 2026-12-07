@@ -11,6 +11,7 @@ that throws is logged to `/tmp/carplay_hooks.log` and the stock code runs.
 | Hook (stock method) | Entry |
 |---|---|
 | `CarplayDSIController.startService`, before `inputFeatures` is stored | `inputFeatures`: each feature may change the value |
+| `CarplayDSIController.requestUI`, before the mapped id goes to `DSICarplay.requestUI` | `requestUI`: each feature may change the screen id |
 | `CarplayDSIController.stopService`, `removeDSIService` | `stop` |
 | `TerminalModeDSIKeyEventsController.updateKey` / `updateTouchEvents` | `key` / `touches`: the first feature that consumes wins |
 | `TerminalModeDSIKeyEventsController.updateRotary` | `rotary` |

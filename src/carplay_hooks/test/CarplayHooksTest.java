@@ -34,6 +34,11 @@ public final class CarplayHooksTest {
             return f | bit;
         }
 
+        public int requestUI(Object c, int ui) {
+            if (fail) throw new IllegalStateException("broken");
+            return ui == 0 && bit == 16 ? 3 : ui;
+        }
+
         public void stop(Object c) {
             stops++;
             if (fail) throw new IllegalStateException("broken");
@@ -67,6 +72,8 @@ public final class CarplayHooksTest {
         check(CarplayHooks.inputFeatures(null, 9) == (9 | 4 | 16), "inputFeatures chains through the features, a throwing one keeps the value");
         check(CarplayHooks.key(null, null, null) && broken.keys == 1 && touch.keys == 1 && keys.keys == 1,
             "key: a throwing feature is skipped, the first consuming one wins");
+        check(CarplayHooks.requestUI(null, 0) == 3 && CarplayHooks.requestUI(null, 5) == 5,
+            "requestUI chains through the features, a throwing one keeps the id");
         CarplayHooks.stop(null);
         check(stops == 3, "stop reaches every feature, also after one throws");
         check(CarplayHooks.touches(null, null) && touch.touches == 1 && keys.touches == 1, "touches: stops at the consumer");

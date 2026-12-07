@@ -113,6 +113,16 @@ public final class ConsoleKeysTest {
         check(stock[0].typed == 3 && screens.isEmpty(), "NAV unticked: stock");
         marker(dir, ConsoleKeys.MARKER[0], false);
 
+        ButtonListener tel = (ButtonListener) CarplayHooks.field(models[2], "buttonListener");
+        tel.keyTyped(0, 0, 0);
+        check(hook.requestUI(c, 0) == 2 && hook.requestUI(c, 0) == 2,
+            "the stock requestUI(0) of the switch to CarPlay becomes the key's screen");
+        check(hook.requestUI(c, 5) == 5, "another screen the HMI asks for goes through");
+        check(hook.requestUI(new Object(), 0) == 0, "another controller's requestUI(0) is left alone");
+        ConsoleKeys.parkedAt -= ConsoleKeys.PARK_MS;
+        check(hook.requestUI(c, 0) == 0 && ConsoleKeys.parked == 0, "after PARK_MS a requestUI(0) is left alone");
+        tel.keyTyped(0, 0, 0);
+
         ConsoleKeys.wrap(models[0], 0, null, c);
         ButtonListener again = (ButtonListener) CarplayHooks.field(models[0], "buttonListener");
         check(again != nav && ((ConsoleKeys.Wrapper) again).stock == stock[0], "a second wrap keeps the stock listener");
@@ -120,6 +130,7 @@ public final class ConsoleKeysTest {
         hook.stop(new Object());
         check(CarplayHooks.field(models[0], "buttonListener") != stock[0], "another controller's stop leaves the keys wrapped");
         hook.stop(c);
+        check(hook.requestUI(c, 0) == 0, "the session end drops the parked screen");
         for (int i = 0; i < n; i++) {
             check(CarplayHooks.field(models[i], "buttonListener") == stock[i], "key " + ConsoleKeys.MODEL[i] + " restored");
         }

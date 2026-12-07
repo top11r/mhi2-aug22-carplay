@@ -8,7 +8,10 @@ stays the Audi radio: on K3346 the phone can only be asked for four fixed screen
 `ConsoleKeys` wraps the stock listeners of button models 116, 114 and 118 at the CarPlay
 session start (called by `carplay_hooks.jar`, which must be installed with this jar) and
 restores them at its end. A tap asks for the screen and flips the stock "switch to Apple
-CarPlay" choice 4095; press, release and long press stay stock. Each key opens CarPlay
+CarPlay" choice 4095; press, release and long press stay stock. That switch makes the stock
+code send `requestUI(0)` (after the mode change and when the screen passes to the phone), which
+would put the phone back on its last screen: for 5 s after a tap, `ConsoleKeys` turns that 0
+into the key's screen, as luka-dev's build does with the link it parks. Each key opens CarPlay
 unless its marker exists in `/mnt/app` (`console_key_nav_off`, `console_key_media_off`,
 `console_key_tel_off`; *CarPlay settings › Controls › Console keys*), read at every tap.
 Log: `/tmp/carplay_hooks.log`.

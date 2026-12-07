@@ -12,6 +12,10 @@ public interface CarplayHook {
     /* startService: the value about to be stored in ServiceConfiguration.inputFeatures. */
     int inputFeatures(Object controller, int features);
 
+    /* CarplayDSIController.requestUI: the DSI screen id about to go to the phone (0: none in
+     * particular, which the stock mode switch sends); a feature may return another one. */
+    int requestUI(Object controller, int ui);
+
     /* stopService and removeDSIService. */
     void stop(Object controller);
 

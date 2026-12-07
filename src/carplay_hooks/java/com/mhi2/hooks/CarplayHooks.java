@@ -59,6 +59,18 @@ public final class CarplayHooks {
         return features;
     }
 
+    public static int requestUI(Object controller, int ui) {
+        CarplayHook[] h = hooks();
+        for (int i = 0; i < h.length; i++) {
+            try {
+                ui = h[i].requestUI(controller, ui);
+            } catch (Throwable t) {
+                fault(h[i], "requestUI", t);
+            }
+        }
+        return ui;
+    }
+
     public static void stop(Object controller) {
         CarplayHook[] h = hooks();
         for (int i = 0; i < h.length; i++) {

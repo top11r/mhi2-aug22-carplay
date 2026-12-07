@@ -89,7 +89,7 @@ public final class HookPatch {
         return c;
     }
 
-    /* startService: inputFeatures = CarplayHooks.inputFeatures(this$0, value); stopService: stop. */
+    /* startService: inputFeatures = CarplayHooks.inputFeatures(this$0, value); requestUI; stopService: stop. */
     static ClassNode controller(ClassNode c) {
         MethodNode start = method(c, "startService", null);
         int edits = 0;
@@ -108,6 +108,24 @@ public final class HookPatch {
             edits++;
         }
         require(edits == 1, CONTROLLER + ".startService: expected one inputFeatures store, got " + edits);
+        /* requestUI: DSICarplay.requestUI(CarplayHooks.requestUI(this$0, mapUIId(i))). */
+        MethodNode ui = method(c, "requestUI", "(I)V");
+        edits = 0;
+        insns = ui.instructions.toArray();
+        for (int i = 0; i < insns.length; i++) {
+            if (!(insns[i] instanceof MethodInsnNode)) continue;
+            MethodInsnNode call = (MethodInsnNode) insns[i];
+            if (call.getOpcode() != Opcodes.INVOKEINTERFACE || !call.name.equals("requestUI")
+                    || !call.owner.equals("org/dsi/ifc/carplay/DSICarplay") || !call.desc.equals("(I)V")) continue;
+            InsnList hook = new InsnList();
+            hook.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            hook.add(new FieldInsnNode(Opcodes.GETFIELD, CONTROLLER, THIS0, OUTER_DESC));
+            hook.add(new InsnNode(Opcodes.SWAP));
+            hook.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "requestUI", "(Ljava/lang/Object;I)I", false));
+            ui.instructions.insertBefore(call, hook);
+            edits++;
+        }
+        require(edits == 1, CONTROLLER + ".requestUI: expected one DSICarplay.requestUI call, got " + edits);
         entry(method(c, "stopService", "()V"), CONTROLLER, "stop", "(Ljava/lang/Object;)V", new int[0], false);
         return c;
     }

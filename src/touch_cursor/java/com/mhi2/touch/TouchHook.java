@@ -13,6 +13,10 @@ public final class TouchHook implements CarplayHook {
         return TouchHooks.inputFeatures(controller, features);
     }
 
+    public int requestUI(Object controller, int ui) {
+        return ui;
+    }
+
     public void stop(Object controller) {
         TouchHooks.stop(controller);
     }

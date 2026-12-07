@@ -34,6 +34,12 @@ public final class ConsoleKeys implements CarplayHook {
     static String dir = "/mnt/app/"; // host tests point this elsewhere
 
     private static volatile Object session;
+    /* The screen a key asked for. Switching to CarPlay makes the stock code send requestUI(0)
+     * (after requestModeChange, and when the screen passes to the phone), which would put the
+     * phone back on its last screen; for PARK_MS that 0 becomes this screen (luka-dev 70344c6). */
+    static final long PARK_MS = 5000L;
+    static volatile int parked; // package-private for the host test
+    static volatile long parkedAt;
 
     private static final Wrapper[] wrapped = new Wrapper[MODEL.length];
     private static long lastSwitch;
@@ -49,9 +55,21 @@ public final class ConsoleKeys implements CarplayHook {
         return features;
     }
 
+    public int requestUI(Object controller, int ui) {
+        int p = parked;
+        if (ui != 0 || p == 0 || session != controller) return ui;
+        if (System.currentTimeMillis() - parkedAt >= PARK_MS) {
+            parked = 0;
+            return ui;
+        }
+        log("requestUI 0 -> " + p);
+        return p;
+    }
+
     public void stop(Object controller) {
         if (session != controller) return;
         session = null;
+        parked = 0;
         uninstall();
     }
 
@@ -149,6 +167,8 @@ public final class ConsoleKeys implements CarplayHook {
             try {
                 if (terminal == 0 && session != null && enabled(index)) {
                     DSICarplay dsi = (DSICarplay) CarplayHooks.field(controller, "dsiCarplay");
+                    parkedAt = System.currentTimeMillis();
+                    parked = screen(key);
                     if (dsi != null) dsi.requestUI(screen(key));
                     switchToCarPlay(fw);
                     log("key " + key + " -> CarPlay screen " + screen(key));
