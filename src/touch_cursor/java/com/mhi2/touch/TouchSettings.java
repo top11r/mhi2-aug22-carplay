@@ -10,9 +10,8 @@ final class TouchSettings {
     static final String DPAD = "touchpad_dpad";
     static final String SPEED = "touchpad_cursor_speed";
     /* Console keys (add-console-keys), in ConsoleKeys.MODEL order: NAV/MAP, MEDIA and TEL open CarPlay
-     * unless their _off marker exists, RADIO only with its marker. */
-    static final String[] CONSOLE_KEY = {"console_key_nav_off", "console_key_media_off", "console_key_tel_off",
-        "console_key_radio"};
+     * unless their marker exists. */
+    static final String[] CONSOLE_KEY = {"console_key_nav_off", "console_key_media_off", "console_key_tel_off"};
     /* luka-dev's presets (linear gain, screen px per pad unit on the 45 mm / 1024 u B9 pad). */
     static final double VERY_SLOW = 0.36, SLOW = 0.54, NORMAL = 0.72, FAST = 0.96;
     private static final long REFRESH_MS = 250L;
@@ -59,7 +58,7 @@ final class TouchSettings {
         readAt = now;
         cursor = !exists(DPAD);
         for (int i = 0; i < CONSOLE_KEY.length; i++) {
-            consoleKey[i] = exists(CONSOLE_KEY[i]) != CONSOLE_KEY[i].endsWith("_off");
+            consoleKey[i] = !exists(CONSOLE_KEY[i]);
         }
         gain = gainFor(read(dir + SPEED));
     }

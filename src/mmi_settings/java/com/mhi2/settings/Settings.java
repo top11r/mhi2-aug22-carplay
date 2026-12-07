@@ -92,11 +92,10 @@ public final class Settings {
         new Settings("touchpad_dpad", new String[] {null, "dpad"}, SCREEN_CONTROLS),
         new Settings("touchpad_cursor_speed", new String[] {"very_slow", "slow", null, "fast"}, SCREEN_CONTROLS),
         /* touch_cursor.jar's ConsoleKeys reads them at every key tap (add-console-keys): NAV/MAP, MEDIA and
-         * TEL open CarPlay unless their _off marker exists; RADIO only with its marker. */
+         * TEL open CarPlay unless their marker exists. RADIO stays stock: it could only open Now Playing too. */
         new Settings("console_key_nav_off", false, LIVE, SCREEN_CONSOLE_KEYS, null),
         new Settings("console_key_media_off", false, LIVE, SCREEN_CONSOLE_KEYS, null),
         new Settings("console_key_tel_off", false, LIVE, SCREEN_CONSOLE_KEYS, null),
-        new Settings("console_key_radio", true, LIVE, SCREEN_CONSOLE_KEYS, null),
     };
 
     /* Flag file name in /mnt/app. */

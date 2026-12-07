@@ -41,7 +41,7 @@ what was tested on that firmware.
   [luka-dev](https://github.com/luka-dev/mib2q-carplay-rgi); the ring needs route guidance.
 - **Console keys open CarPlay**: while CarPlay is connected, NAV/MAP opens the CarPlay
   map, TEL the phone and MEDIA Now Playing. Each key can stay stock in *CarPlay settings ›
-  Controls › Console keys* (RADIO stays the radio unless ticked). Ported from
+  Controls › Console keys*; RADIO stays the radio. Ported from
   [luka-dev](https://github.com/luka-dev/mib2q-carplay-rgi) (by hxsseeb).
 - **Parking sensors beside CarPlay**: the side sensor popup opens next
   to CarPlay instead of replacing it. Reverse gear and the camera are unchanged.

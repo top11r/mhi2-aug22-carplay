@@ -73,9 +73,11 @@ public final class ConsoleKeysTest {
                     return null;
                 }
             }));
-        ButtonModel[] models = new ButtonModel[4];
-        Stock[] stock = new Stock[4];
-        for (int i = 0; i < 4; i++) {
+        int n = ConsoleKeys.MODEL.length;
+        check(n == 3 && ConsoleKeys.screen(119) == 0, "NAV, MEDIA and TEL only: RADIO stays stock");
+        ButtonModel[] models = new ButtonModel[n];
+        Stock[] stock = new Stock[n];
+        for (int i = 0; i < n; i++) {
             models[i] = new ButtonModel(ConsoleKeys.MODEL[i]);
             stock[i] = new Stock();
             models[i].setButtonListener(stock[i]);
@@ -88,11 +90,10 @@ public final class ConsoleKeysTest {
         check(stock[0].typed == 1 && screens.isEmpty(), "no CarPlay session: stock");
 
         session(c);
-        check(TouchSettings.consoleKey(0) && TouchSettings.consoleKey(1) && TouchSettings.consoleKey(2)
-            && !TouchSettings.consoleKey(3), "defaults: NAV, MEDIA, TEL on, RADIO off");
-        marker(dir, TouchSettings.CONSOLE_KEY[3], true);
-        int[] want = {3, 5, 2, 5};
-        for (int i = 0; i < 4; i++) {
+        check(TouchSettings.consoleKey(0) && TouchSettings.consoleKey(1) && TouchSettings.consoleKey(2),
+            "defaults: NAV, MEDIA, TEL on");
+        int[] want = {3, 5, 2};
+        for (int i = 0; i < n; i++) {
             ButtonListener w = (ButtonListener) TouchHooks.field(models[i], "buttonListener");
             screens.clear();
             w.keyTyped(0, 0, 0);
@@ -105,13 +106,11 @@ public final class ConsoleKeysTest {
         nav.keyTyped(0, 0, 1);
         check(stock[0].typed == 2 && screens.isEmpty(), "another terminal: stock");
 
-        ButtonListener radio = (ButtonListener) TouchHooks.field(models[3], "buttonListener");
         ButtonListener media = (ButtonListener) TouchHooks.field(models[1], "buttonListener");
-        marker(dir, TouchSettings.CONSOLE_KEY[3], false);
         marker(dir, TouchSettings.CONSOLE_KEY[1], true);
-        radio.keyTyped(0, 0, 0);
         media.keyTyped(0, 0, 0);
-        check(stock[3].typed == 1 && stock[1].typed == 1 && screens.isEmpty(), "RADIO and MEDIA unticked: stock (SD card, radio)");
+        check(stock[1].typed == 1 && screens.isEmpty(), "MEDIA unticked: stock (SD card)");
+        marker(dir, TouchSettings.CONSOLE_KEY[1], false);
         nav.keyTyped(0, 0, 0);
         check(screens.size() == 1, "NAV still opens CarPlay");
         marker(dir, TouchSettings.CONSOLE_KEY[0], true);
@@ -125,7 +124,7 @@ public final class ConsoleKeysTest {
         check(again != nav && ((ConsoleKeys.Wrapper) again).stock == stock[0], "a second wrap keeps the stock listener");
 
         ConsoleKeys.uninstall();
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < n; i++) {
             check(TouchHooks.field(models[i], "buttonListener") == stock[i], "key " + ConsoleKeys.MODEL[i] + " restored");
         }
         session(null);

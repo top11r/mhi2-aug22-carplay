@@ -9,18 +9,19 @@ import de.audi.atip.hmi.modelaccess.ChoiceModelApp;
 import org.dsi.ifc.carplay.DSICarplay;
 
 /* A tap on a console key opens CarPlay while it is connected, after luka-dev's ConsoleKeyCarPlay
- * (mib2q-carplay-rgi, by hxsseeb, #109 and #130), with a
- * setting per key (TouchSettings.CONSOLE_KEY). The stock AbstractAppManagerCore listens on button
- * models 116 NAV/MAP, 114 MEDIA, 118 TEL and 119 RADIO; their listeners are wrapped at the CarPlay
- * session start and restored at its end. The HMI fires keyTyped on a tap, so the tap is diverted
+ (mib2q-carplay-rgi, by hxsseeb, #109), with a setting per
+ * key (TouchSettings.CONSOLE_KEY). The stock AbstractAppManagerCore listens on button models 116
+ * NAV/MAP, 114 MEDIA and 118 TEL; their listeners are wrapped at the CarPlay session start and
+ * restored at its end. The HMI fires keyTyped on a tap, so the tap is diverted
  * there; keyPressed, keyReleased and keyLongTyped stay stock. K3346's DSICarplay has requestUI(int)
- * only (no requestUI2 URLs), so MEDIA and RADIO both open Now Playing. The screen comes up with the
+ * only (no requestUI2 URLs), so MEDIA opens Now Playing; RADIO (119) would open the same screen
+ * and stays the Audi radio. The screen comes up with the
  * stock "switch to Apple CarPlay" choice that rgd_hook's CarPlayDisclaimerSkip also flips. */
 final class ConsoleKeys {
-    static final int NAV = 116, MEDIA = 114, TEL = 118, RADIO = 119;
+    static final int NAV = 116, MEDIA = 114, TEL = 118;
     /* DSICarplay UI ids: PHONE 2, NAVIGATION 3, MEDIA_NOWPLAYING 5 (4 is music:, Apple Music only). */
-    static final int[] MODEL = {NAV, MEDIA, TEL, RADIO};
-    static final int[] SCREEN = {3, 5, 2, 5};
+    static final int[] MODEL = {NAV, MEDIA, TEL};
+    static final int[] SCREEN = {3, 5, 2};
     static final int SWITCH_TO_TERMINAL_MODE_CHOICE = 4095;
     private static final long REPRESS_GUARD_MS = 1000L;
 

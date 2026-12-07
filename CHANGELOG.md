@@ -9,7 +9,7 @@ on is in [chefranov's changelog](https://github.com/chefranov/mhi2-au37x-carplay
 - **Console keys open CarPlay.** While CarPlay is connected, a tap on NAV/MAP opens the
   CarPlay map, TEL the phone and MEDIA Now Playing, instead of leaving CarPlay. Each key
   has its own setting in *CarPlay settings › Controls › Console keys*: untick MEDIA to
-  keep it for the SD card, or tick RADIO (off by default) to open Now Playing. Ported from
+  keep it for the SD card. RADIO stays the radio. Ported from
   [luka-dev's](https://github.com/luka-dev/mib2q-carplay-rgi) feature by hxsseeb.
 
 ## k3346-v1.7.0 — 2026-12-06

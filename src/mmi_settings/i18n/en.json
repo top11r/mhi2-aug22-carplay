@@ -50,6 +50,5 @@
   "screen.console_keys": "Console keys",
   "console_key_nav_off": "NAV opens CarPlay map",
   "console_key_media_off": "MEDIA opens Now Playing",
-  "console_key_tel_off": "TEL opens CarPlay phone",
-  "console_key_radio": "RADIO opens Now Playing"
+  "console_key_tel_off": "TEL opens CarPlay phone"
 }
