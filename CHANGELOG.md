@@ -4,6 +4,14 @@ Each release is on the [Releases](https://github.com/top11r/mhi2-aug22-carplay/r
 page, with a ready-made SD card archive. The history of the project this build is based
 on is in [chefranov's changelog](https://github.com/chefranov/mhi2-au37x-carplay/blob/main/CHANGELOG.md).
 
+## Unreleased
+
+- **Cover art keeps updating after the head unit restarts its phone service.** The
+  cockpit's new media screen got no covers, because they kept going to the old one.
+  Found and fixed by emotional-lau in
+  [chefranov's #88](https://github.com/chefranov/mhi2-au37x-carplay/issues/88), shipped
+  in his v1.1.15.
+
 ## k3346-v1.7.0 — 2026-12-06
 
 **The MMI touchpad is a cursor over CarPlay.** A finger on the touchpad moves a ring
