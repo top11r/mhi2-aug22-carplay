@@ -39,6 +39,7 @@ public final class TouchHooks {
             TouchSettings.invalidate();
             installDpad(controller);
             IFrameworkAccess fw = (IFrameworkAccess) field(controller, "fw");
+            ConsoleKeys.install(fw, controller);
             ITerminalModeConfiguration cfg = (ITerminalModeConfiguration) field(controller, "configuration");
             DSICarplay dsi = (DSICarplay) field(controller, "dsiCarplay");
             if (fw != null && cfg != null && dsi != null && CursorPad.start(fw, cfg, controller, dsi)) {
@@ -59,6 +60,7 @@ public final class TouchHooks {
             CursorPad.ending(controller);
             if (session == controller) {
                 session = null;
+                ConsoleKeys.uninstall();
                 TouchpadController.getInstance().setTouchSink(null);
             }
         } catch (Throwable t) {

@@ -36,7 +36,7 @@ find test -name '*.java' > build/test-sources
 "$JAVAC" -nowarn -source 1.8 -target 1.8 -encoding UTF-8 -cp "build/classes:$STOCK" -d build/test @build/test-sources
 for t in PadGesturesTest TouchpadControllerTest com.mhi2.touch.TouchHooksTest \
         com.mhi2.touch.CursorClickTest com.mhi2.touch.StartGateTest com.mhi2.touch.CursorChannelTest \
-        com.mhi2.touch.ScenarioTest; do
+        com.mhi2.touch.ScenarioTest com.mhi2.touch.ConsoleKeysTest; do
     "$JAVA" -cp "build/test:build/classes:$STOCK" $t
 done
 # With rgd_hook's display table (test-stub stands in for it) the B9 touchpad car gets the cursor.

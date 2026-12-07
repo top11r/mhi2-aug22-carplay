@@ -177,7 +177,8 @@ rm -f /mnt/app/rgd_disable /mnt/app/rgd_cluster_ctx /mnt/app/rgd_rgtype \
 for f in "$LIB_DIR/cursor_render_sup.sh" "$LIB_DIR/cursor_render" "$PINCH_SO"; do
     [ -f "$f" ] && { rm -f "$f" && say "removed: $f" || say "!! could not remove $f"; }
 done
-rm -f /mnt/app/touchpad_dpad /mnt/app/touchpad_cursor_speed 2>/dev/null
+rm -f /mnt/app/touchpad_dpad /mnt/app/touchpad_cursor_speed /mnt/app/console_key_nav_off \
+    /mnt/app/console_key_media_off /mnt/app/console_key_tel_off /mnt/app/console_key_radio 2>/dev/null
 
 # The CarPlay map in the cluster: its renderer, supervisor, shaders, its on
 # switch and the steering-wheel choice.

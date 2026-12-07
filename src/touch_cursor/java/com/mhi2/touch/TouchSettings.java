@@ -9,6 +9,10 @@ package com.mhi2.touch;
 final class TouchSettings {
     static final String DPAD = "touchpad_dpad";
     static final String SPEED = "touchpad_cursor_speed";
+    /* Console keys (add-console-keys), in ConsoleKeys.MODEL order: NAV/MAP, MEDIA and TEL open CarPlay
+     * unless their _off marker exists, RADIO only with its marker. */
+    static final String[] CONSOLE_KEY = {"console_key_nav_off", "console_key_media_off", "console_key_tel_off",
+        "console_key_radio"};
     /* luka-dev's presets (linear gain, screen px per pad unit on the 45 mm / 1024 u B9 pad). */
     static final double VERY_SLOW = 0.36, SLOW = 0.54, NORMAL = 0.72, FAST = 0.96;
     private static final long REFRESH_MS = 250L;
@@ -17,6 +21,7 @@ final class TouchSettings {
     private static long readAt;
     private static boolean cursor = true;
     private static double gain = NORMAL;
+    private static final boolean[] consoleKey = new boolean[CONSOLE_KEY.length];
 
     private TouchSettings() {
     }
@@ -29,6 +34,12 @@ final class TouchSettings {
     static synchronized double gain() {
         refresh();
         return gain;
+    }
+
+    /* Whether console key i (ConsoleKeys.MODEL order) opens CarPlay. */
+    static synchronized boolean consoleKey(int i) {
+        refresh();
+        return consoleKey[i];
     }
 
     static synchronized void invalidate() {
@@ -46,12 +57,19 @@ final class TouchSettings {
         long now = System.currentTimeMillis();
         if (readAt != 0L && now >= readAt && now - readAt < REFRESH_MS) return;
         readAt = now;
-        try {
-            cursor = !new java.io.File(dir + DPAD).exists();
-        } catch (Throwable t) {
-            cursor = true;
+        cursor = !exists(DPAD);
+        for (int i = 0; i < CONSOLE_KEY.length; i++) {
+            consoleKey[i] = exists(CONSOLE_KEY[i]) != CONSOLE_KEY[i].endsWith("_off");
         }
         gain = gainFor(read(dir + SPEED));
+    }
+
+    private static boolean exists(String name) {
+        try {
+            return new java.io.File(dir + name).exists();
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     private static String read(String path) {

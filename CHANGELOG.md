@@ -4,6 +4,14 @@ Each release is on the [Releases](https://github.com/top11r/mhi2-aug22-carplay/r
 page, with a ready-made SD card archive. The history of the project this build is based
 on is in [chefranov's changelog](https://github.com/chefranov/mhi2-au37x-carplay/blob/main/CHANGELOG.md).
 
+## Unreleased
+
+- **Console keys open CarPlay.** While CarPlay is connected, a tap on NAV/MAP opens the
+  CarPlay map, TEL the phone and MEDIA Now Playing, instead of leaving CarPlay. Each key
+  has its own setting in *CarPlay settings › Controls › Console keys*: untick MEDIA to
+  keep it for the SD card, or tick RADIO (off by default) to open Now Playing. Ported from
+  [luka-dev's](https://github.com/luka-dev/mib2q-carplay-rgi) feature by hxsseeb.
+
 ## k3346-v1.7.0 — 2026-12-06
 
 **The MMI touchpad is a cursor over CarPlay.** A finger on the touchpad moves a ring

@@ -297,8 +297,12 @@ public class HostCheck {
             if (Settings.ALL[i].flag.equals("touchpad_cursor_speed")) speed = Settings.ALL[i];
         }
         check(mode != null && speed != null, "touchpad rows exist");
-        check(Settings.PARENT[Settings.SCREEN_CONTROLS] == Settings.SCREEN_MAIN
-            && Settings.SCREEN_CONTROLS == Settings.PARENT.length - 1, "Controls: last submenu of the main screen");
+        boolean lastOnMain = Settings.PARENT[Settings.SCREEN_CONTROLS] == Settings.SCREEN_MAIN;
+        for (int s = Settings.SCREEN_CONTROLS + 1; s < Settings.PARENT.length; s++) {
+            lastOnMain &= Settings.PARENT[s] != Settings.SCREEN_MAIN;
+        }
+        check(lastOnMain, "Controls: last submenu of the main screen");
+        check(Settings.PARENT[Settings.SCREEN_CONSOLE_KEYS] == Settings.SCREEN_CONTROLS, "Console keys below Controls");
         check(mode.screen == Settings.SCREEN_CONTROLS && speed.screen == Settings.SCREEN_CONTROLS, "touchpad rows on Controls");
         check(mode.effect == Settings.LIVE && speed.effect == Settings.LIVE, "touchpad rows act at once (no note)");
         check(mode.key == null && "touchpad_dpad".equals(mode.file) && speed.key == null
