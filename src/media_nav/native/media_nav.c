@@ -45,7 +45,9 @@ static const media_nav_entry_t k_media_nav_table[] = {
     { "com.apple.iBooks",                       "ibooks:" },
 
     /* Global Streaming */
-    { "com.spotify.client",                     "spotify:" },
+    /* K3346 car 2026-12-07: iOS answers spotify: with status 0 but ignores it once the Audi
+     * radio has paused Spotify; Now Playing shows Spotify's player every time. */
+    { "com.spotify.client",                     "nowplaying:" },
     { "com.aspiro.TIDAL",                       "tidal:" },
     { "com.google.ios.youtubemusic",            "youtubemusic:" },
     { "com.google.ios.youtube",                 "youtube:" },

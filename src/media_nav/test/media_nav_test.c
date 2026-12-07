@@ -80,8 +80,9 @@ int main(void) {
         for (j = i + 1; j < media_nav_table_count(); j++)
             assert(strcmp(media_nav_table_bundle(i), media_nav_table_bundle(j)) != 0);
     }
-    assert(strcmp(media_nav_resolve_url("com.spotify.client"), "spotify:") == 0);
-    assert(strcmp(media_nav_resolve_url("COM.Spotify.Client"), "spotify:") == 0);
+    assert(strcmp(media_nav_resolve_url("com.apple.Music"), "music:") == 0);
+    assert(strcmp(media_nav_resolve_url("COM.Apple.music"), "music:") == 0);
+    assert(strcmp(media_nav_resolve_url("com.spotify.client"), "nowplaying:") == 0);
     assert(strcmp(media_nav_resolve_url("com.apple.podcasts"), "podcasts:") == 0);
     assert(strcmp(media_nav_resolve_url("com.example.unknown"), "nowplaying:") == 0);
     assert(strcmp(media_nav_resolve_url(""), "nowplaying:") == 0);
@@ -103,7 +104,10 @@ int main(void) {
     media_nav_set_log_path(logp);
 
     write_pps(car);
-    assert(strcmp(request("music:"), "spotify:") == 0);
+    assert(strcmp(request("music:"), "nowplaying:") == 0); /* Spotify: Now Playing */
+    write_pps("@nowplaying\nPlaybackAppBundleID::com.apple.Music\n");
+    assert(strcmp(request("music:"), "music:") == 0);
+    write_pps(car);
     assert(strcmp(request("maps:"), "maps:") == 0);
     assert(strcmp(request("nowplaying:"), "nowplaying:") == 0);
     assert(strcmp(request("mobilephone:"), "mobilephone:") == 0);

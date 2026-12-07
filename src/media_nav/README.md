@@ -1,6 +1,6 @@
 # media_nav
 
-`libmedia_nav.so`: while CarPlay is connected, MEDIA opens the app that is playing (Spotify,
+`libmedia_nav.so`: while CarPlay is connected, MEDIA opens the app that is playing (Apple Music,
 a podcast app, …) instead of Now Playing. It ports luka-dev's `media_nav_hook` (mib2q-carplay-rgi)
 to K3346, where the HMI can only ask the phone for four fixed screens.
 
@@ -12,6 +12,8 @@ How it works:
   that one function: a `music:` request becomes the link of the app named by `PlaybackAppBundleID`
   in the stock PPS object `/ramdisk/pps/iap2/nowplaying`, using luka-dev's table of about 85 apps.
 - An unknown app, an empty id or an unreadable object gives `nowplaying:`.
+- Spotify gives `nowplaying:` too, which shows its player: on the car its own `spotify:` link
+  was ignored by iOS (reply status 0) once the Audi radio had paused it.
 - Every other request, and any failure, goes through unchanged.
 
 Log: `/tmp/media_nav.log` (one line per MEDIA tap). Installed and removed with the console keys
