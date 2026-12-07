@@ -18,8 +18,13 @@ on is in [chefranov's changelog](https://github.com/chefranov/mhi2-au37x-carplay
 - **MEDIA opens the playing app.** With the console keys, MEDIA now opens the app that is
   playing (Apple Music, a podcast app, about 85 apps in luka-dev's list) instead of Now
   Playing; an app not in the list, or nothing playing, still gives Now Playing. Spotify
-  gets Now Playing (its player): iOS ignored its own link after the Audi radio paused it. A small
-  library, `libmedia_nav.so`, is installed with the console keys.
+  gets Now Playing (its player): iOS ignored its own link after the Audi radio paused
+  it. A small library, `libmedia_nav.so`, is installed with the console keys.
+- **Cover art keeps updating after the head unit restarts its phone service.** The
+  cockpit's new media screen got no covers, because they kept going to the old one.
+  Found and fixed by emotional-lau in
+  [chefranov's #88](https://github.com/chefranov/mhi2-au37x-carplay/issues/88), shipped
+  in his v1.1.15.
 
 ## k3346-v1.7.0 — 2026-12-06
 
