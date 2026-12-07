@@ -15,6 +15,11 @@ on is in [chefranov's changelog](https://github.com/chefranov/mhi2-au37x-carplay
   It can be left out at install with `CONSOLE_KEYS=0` (an empty `NO_CONSOLE_KEYS` on the
   card), as the touchpad cursor with `TOUCHPAD=0`. Both now hang off one new jar,
   `carplay_hooks.jar`, installed while either is on.
+- **Cover art keeps updating after the head unit restarts its phone service.** The
+  cockpit's new media screen got no covers, because they kept going to the old one.
+  Found and fixed by emotional-lau in
+  [chefranov's #88](https://github.com/chefranov/mhi2-au37x-carplay/issues/88), shipped
+  in his v1.1.15.
 
 ## k3346-v1.7.0 — 2026-12-06
 
