@@ -46,12 +46,16 @@ final class TouchSettings {
         long now = System.currentTimeMillis();
         if (readAt != 0L && now >= readAt && now - readAt < REFRESH_MS) return;
         readAt = now;
-        try {
-            cursor = !new java.io.File(dir + DPAD).exists();
-        } catch (Throwable t) {
-            cursor = true;
-        }
+        cursor = !exists(DPAD);
         gain = gainFor(read(dir + SPEED));
+    }
+
+    private static boolean exists(String name) {
+        try {
+            return new java.io.File(dir + name).exists();
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     private static String read(String path) {

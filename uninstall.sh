@@ -177,7 +177,8 @@ rm -f /mnt/app/rgd_disable /mnt/app/rgd_cluster_ctx /mnt/app/rgd_rgtype \
 for f in "$LIB_DIR/cursor_render_sup.sh" "$LIB_DIR/cursor_render" "$PINCH_SO"; do
     [ -f "$f" ] && { rm -f "$f" && say "removed: $f" || say "!! could not remove $f"; }
 done
-rm -f /mnt/app/touchpad_dpad /mnt/app/touchpad_cursor_speed 2>/dev/null
+rm -f /mnt/app/touchpad_dpad /mnt/app/touchpad_cursor_speed /mnt/app/console_key_nav_off \
+    /mnt/app/console_key_media_off /mnt/app/console_key_tel_off /mnt/app/console_key_radio_off 2>/dev/null
 
 # The CarPlay map in the cluster: its renderer, supervisor, shaders, its on
 # switch and the steering-wheel choice.
@@ -196,7 +197,8 @@ rm -f /mnt/app/altscreen_inject /mnt/app/altscreen_force /mnt/app/altscreen_clus
 
 say ""
 say "--- removing files ---"
-for f in "$JARS_DIR/coverart_hook.jar" "$JARS_DIR/dpad_hook.jar" "$JARS_DIR/touch_cursor.jar" "$JARS_DIR/mmi_settings.jar" "$JARS_DIR/pdc_hook.jar" \
+for f in "$JARS_DIR/coverart_hook.jar" "$JARS_DIR/dpad_hook.jar" "$JARS_DIR/touch_cursor.jar" "$JARS_DIR/console_keys.jar" \
+         "$JARS_DIR/carplay_hooks.jar" "$JARS_DIR/mmi_settings.jar" "$JARS_DIR/pdc_hook.jar" \
          /mnt/app/eso/hmi/lsd/images/HMIEarlyAppsEvoHighScale/2199999.png "$SO_DEST"; do
     if [ -f "$f" ]; then
         rm -f "$f" && say "removed: $f" || say "!! could not remove $f"

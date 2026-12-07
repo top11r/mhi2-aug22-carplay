@@ -11,12 +11,16 @@ file holds exactly its text, written together in one remount, and on untick dele
 where they still hold the menu's text, so a file written by hand is never overwritten
 until the row is ticked.
 
-**Controls** (shown only while `touch_cursor.jar` is installed, as the last row before
-"Restart CarPlay") holds two choice rows whose value is a whole file in `/mnt/app`:
+**Controls** (shown while `touch_cursor.jar` or `console_keys.jar` is installed, as the last
+row before "Restart CarPlay") holds, with `touch_cursor.jar`, two choice rows whose value is a whole file in `/mnt/app`:
 Touchpad Mode is the marker `touchpad_dpad` (present = D-pad, any content; absent =
 Cursor), and Cursor Speed is `touchpad_cursor_speed` holding `very_slow`, `slow` or `fast`
 (absent, or anything else, = Normal; choosing Normal deletes the file). `touch_cursor.jar`
 re-reads both at most every 250 ms, so they act on the next touch, without a note.
+With `console_keys.jar`, its *Console keys* submenu has one checkbox per key, read at every tap: NAV/MAP, MEDIA and
+TEL open CarPlay unless unticked (the markers `console_key_nav_off`, `console_key_media_off`,
+`console_key_tel_off`), and RADIO opens Now Playing unless `console_key_radio_off` exists, which
+the installer writes with the first `console_keys.jar` (RADIO stays the radio until ticked).
 
 GPL-3.0-or-later, copyright top11r, with an additional permission to combine it with the
 head unit's own HMI classes – see [LICENSE](LICENSE).

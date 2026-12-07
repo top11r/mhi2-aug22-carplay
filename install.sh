@@ -22,8 +22,9 @@
 #      M.I.B.'s NavActiveIgnore jar is switched off, uninstall puts it back.
 #   1. Remounts /mnt/app and /mnt/system read-write.
 #   2. Backs up every file it is going to change, once, as <file>.orig.
-#   3. Copies the jars into the HMI's jar directory (touchpad cursor and cover
-#      art unless left out with TOUCHPAD=0 / COVERART=0, the CarPlay settings menu, and the
+#   3. Copies the jars into the HMI's jar directory (touchpad cursor, console keys and
+#      cover art unless left out with TOUCHPAD=0 / CONSOLE_KEYS=0 / COVERART=0, the CarPlay
+#      settings menu, and the
 #      parking-sensor popup beside CarPlay unless left out with PDC=0)
 #      and the native hooks into /mnt/app/eso/hmi/lib.
 #   4. Adds LD_PRELOAD for the cover-art hook (and the touchpad's pinch
@@ -102,6 +103,13 @@ PDC=${PDC:-1}
 # guidance's jar (its display layer); without it the touchpad works as a D-pad.
 DPAD=${TOUCHPAD:-${DPAD:-1}}
 COVERART=${COVERART:-1}
+# Console keys (console_keys.jar): during CarPlay, NAV/MAP, MEDIA and TEL open CarPlay's
+# screens; on unless CONSOLE_KEYS=0 (an empty NO_CONSOLE_KEYS on the card).  The touch
+# cursor and the console keys both hang off carplay_hooks.jar, the one patched copy of
+# the stock CarPlay controller: it is installed while either of them is.
+KEYS=${CONSOLE_KEYS:-1}
+HOOKS=1
+[ "$DPAD" = "0" ] && [ "$KEYS" = "0" ] && HOOKS=0
 TOUCH_JAR=$JARS_DIR/touch_cursor.jar
 CURSOR_BIN=$LIB_DIR/cursor_render
 CURSOR_SUP=$LIB_DIR/cursor_render_sup.sh
@@ -225,6 +233,8 @@ if [ "$DPAD" != "0" ]; then
     done
 fi
 [ "$COVERART" = "0" ] || [ -f "$BIN_DIR/coverart_hook.jar" ] || die "missing payload file: $BIN_DIR/coverart_hook.jar (or set COVERART=0)"
+[ "$KEYS" = "0" ] || [ -f "$BIN_DIR/console_keys.jar" ] || die "missing payload file: $BIN_DIR/console_keys.jar (or set CONSOLE_KEYS=0)"
+[ "$HOOKS" = "0" ] || [ -f "$BIN_DIR/carplay_hooks.jar" ] || die "missing payload file: $BIN_DIR/carplay_hooks.jar (or set TOUCHPAD=0 and CONSOLE_KEYS=0)"
 
 if [ "$RGI" != "0" ]; then
     for f in rgd_hook.jar librgd_hook.so libcarplay_tel.so; do
@@ -374,7 +384,7 @@ for j in "$JARS_DIR"/*.jar "$JARS_DIR"/*.zip; do
         lang_data.zip|locale.zip|xEventRecorder.jar|xEventRecorderEvo.jar|\
         xTcpKeyPanel.jar|xTcpLog.jar)
             ;;  # stock
-        dpad_hook.jar|touch_cursor.jar|coverart_hook.jar|rgd_hook.jar|pdc_hook.jar|vehdata_hook.jar|mmi_settings.jar)
+        dpad_hook.jar|touch_cursor.jar|carplay_hooks.jar|console_keys.jar|coverart_hook.jar|rgd_hook.jar|pdc_hook.jar|vehdata_hook.jar|mmi_settings.jar)
             ;;  # this project
         NavActiveIgnore.jar|navignore_audi.jar|navignore_vw.jar)
             NAVIGNORE="$NAVIGNORE $n" ;;
@@ -525,13 +535,19 @@ say "--- copying files ---"
 
 # Modes are set explicitly: on the M.I.B. path the source is a FAT32 card,
 # which carries no Unix modes, and lsd skips an unreadable jar without a word.
-# The touchpad and the cover art: installed, or (TOUCHPAD=0 / COVERART=0) taken away.
+# The touchpad, the console keys, their hooks and the cover art: installed, or
+# (TOUCHPAD=0 / CONSOLE_KEYS=0 / COVERART=0) taken away.
 # touch_cursor.jar replaces dpad_hook.jar (same stock classes): the old one goes either way.
 if [ -f "$JARS_DIR/dpad_hook.jar" ]; then
     rm -f "$JARS_DIR/dpad_hook.jar" && say "removed: $JARS_DIR/dpad_hook.jar (replaced by touch_cursor.jar)" \
         || die "could not remove $JARS_DIR/dpad_hook.jar - it would clash with touch_cursor.jar"
 fi
-for pair in "touch_cursor.jar:$DPAD:touchpad cursor" "coverart_hook.jar:$COVERART:album art in the virtual cockpit"; do
+# RADIO opens Now Playing unless console_key_radio_off exists: off with the first
+# console_keys.jar (also on an update, whose settings stamp is older than the keys).
+[ "$KEYS" != "0" ] && [ ! -f "$JARS_DIR/console_keys.jar" ] && RADIO_DEFAULT=1
+for pair in "carplay_hooks.jar:$HOOKS:CarPlay hooks for the touchpad cursor and the console keys" \
+        "touch_cursor.jar:$DPAD:touchpad cursor" "console_keys.jar:$KEYS:console keys open CarPlay" \
+        "coverart_hook.jar:$COVERART:album art in the virtual cockpit"; do
     jar=${pair%%:*}; rest=${pair#*:}; on=${rest%%:*}; what=${rest#*:}
     if [ "$on" = "0" ]; then
         if [ -f "$JARS_DIR/$jar" ]; then
@@ -546,6 +562,10 @@ for pair in "touch_cursor.jar:$DPAD:touchpad cursor" "coverart_hook.jar:$COVERAR
         say "ok: $JARS_DIR/$jar"
     fi
 done
+if [ -n "${RADIO_DEFAULT:-}" ]; then
+    touch /mnt/app/console_key_radio_off && say "ok: RADIO stays the radio (tick it in CarPlay settings > Controls > Console keys)" \
+        || say "!! could not create /mnt/app/console_key_radio_off - RADIO will open Now Playing"
+fi
 put_file "$BIN_DIR/mmi_settings.jar" "$JARS_DIR/mmi_settings.jar" 755 || die "copy mmi_settings.jar failed"
 # The cursor ring's renderer and supervisor, and the pinch library (preloaded below).
 for f in cursor_render cursor_render_sup.sh libtouch_pinch.so; do
@@ -996,7 +1016,9 @@ rm -f /mnt/app/carplay_verbose /mnt/app/carplay_log_persist \
 say ""
 say "--- installed files ---"
 ls -l "$SO_DEST" 2>&1 | while IFS= read -r l; do say "$l"; done
+[ "$HOOKS" = "0" ] || ls -l "$JARS_DIR/carplay_hooks.jar" 2>&1 | while IFS= read -r l; do say "$l"; done
 [ "$DPAD" = "0" ] || ls -l "$TOUCH_JAR" "$CURSOR_BIN" "$CURSOR_SUP" "$PINCH_SO" 2>&1 | while IFS= read -r l; do say "$l"; done
+[ "$KEYS" = "0" ] || ls -l "$JARS_DIR/console_keys.jar" 2>&1 | while IFS= read -r l; do say "$l"; done
 [ "$COVERART" = "0" ] || ls -l "$JARS_DIR/coverart_hook.jar" 2>&1 | while IFS= read -r l; do say "$l"; done
 [ "$PDC" = "1" ] && ls -l "$JARS_DIR/pdc_hook.jar" 2>&1 | while IFS= read -r l; do say "$l"; done
 if [ "$RGI" != "0" ]; then
@@ -1032,6 +1054,11 @@ if [ "$DPAD" != "0" ]; then
     say "The touchpad moves a cursor ring over CarPlay; press the knob to click."
     say "Touchpad Mode (Cursor or D-pad) and Cursor Speed are in CarPlay settings"
     say "> Controls."
+fi
+if [ "$KEYS" != "0" ]; then
+    say ""
+    say "During CarPlay, NAV/MAP, MEDIA and TEL open CarPlay's map, Now Playing and"
+    say "phone; each can stay stock in CarPlay settings > Controls > Console keys."
 fi
 if [ "$ALTSCREEN" != "0" ]; then
     say ""

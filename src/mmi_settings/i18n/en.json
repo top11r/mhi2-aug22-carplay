@@ -46,5 +46,10 @@
   "touchpad_cursor_speed.very_slow": "Very Slow",
   "touchpad_cursor_speed.slow": "Slow",
   "touchpad_cursor_speed.default": "Normal",
-  "touchpad_cursor_speed.fast": "Fast"
+  "touchpad_cursor_speed.fast": "Fast",
+  "screen.console_keys": "Console keys",
+  "console_key_nav_off": "NAV opens CarPlay map",
+  "console_key_media_off": "MEDIA opens Now Playing",
+  "console_key_tel_off": "TEL opens CarPlay phone",
+  "console_key_radio_off": "RADIO opens Now Playing"
 }

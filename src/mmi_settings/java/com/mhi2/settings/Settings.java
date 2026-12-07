@@ -19,8 +19,11 @@ public final class Settings {
     public static final int SCREEN_MAP_SMALL = 4;
     /* Touchpad Mode and Cursor Speed (add-touch-cursor); last, so its row sits right before "Restart CarPlay". */
     public static final int SCREEN_CONTROLS = 5;
+    /* The console keys, one row per key (add-console-keys), below Controls. */
+    public static final int SCREEN_CONSOLE_KEYS = 6;
     /* The screen each screen's row is on (-1: the main screen is reached from outside). */
-    public static final int[] PARENT = {-1, SCREEN_MAIN, SCREEN_MAIN, SCREEN_COCKPIT_MAP, SCREEN_COCKPIT_MAP, SCREEN_MAIN};
+    public static final int[] PARENT = {-1, SCREEN_MAIN, SCREEN_MAIN, SCREEN_COCKPIT_MAP, SCREEN_COCKPIT_MAP, SCREEN_MAIN,
+        SCREEN_CONTROLS};
 
     /* When a change takes effect. */
     public static final int LIVE = 0;
@@ -49,8 +52,10 @@ public final class Settings {
 
     /* Route guidance installed: its rows and submenu are shown. */
     public static final String RGD_JAR = "/mnt/app/eso/hmi/lsd/jars/rgd_hook.jar";
-    /* Touch cursor installed: the Controls submenu is shown. */
+    /* Touch cursor installed: its rows on Controls are shown. Console keys installed: their submenu.
+     * Controls is shown while either is installed. */
     public static final String TOUCH_JAR = "/mnt/app/eso/hmi/lsd/jars/touch_cursor.jar";
+    public static final String KEYS_JAR = "/mnt/app/eso/hmi/lsd/jars/console_keys.jar";
 
     public static final Settings[] ALL = {
         /* off: librgd_hook.so not loaded, no maneuvers and no CarPlay map in the cockpit; RgdSwitch caches it per HMI start */
@@ -86,8 +91,15 @@ public final class Settings {
             new String[] {null, "topAligned", "leftAligned", "rightAligned"}),
         /* touch_cursor.jar's TouchSettings reads both at most every 250 ms: no note (add-touch-cursor).
          * Touchpad Mode: the marker touchpad_dpad, any content = D-pad. Cursor Speed: absent = Normal. */
-        new Settings("touchpad_dpad", new String[] {null, "dpad"}, SCREEN_CONTROLS),
-        new Settings("touchpad_cursor_speed", new String[] {"very_slow", "slow", null, "fast"}, SCREEN_CONTROLS),
+        new Settings("touchpad_dpad", new String[] {null, "dpad"}, SCREEN_CONTROLS, TOUCH_JAR),
+        new Settings("touchpad_cursor_speed", new String[] {"very_slow", "slow", null, "fast"}, SCREEN_CONTROLS, TOUCH_JAR),
+        /* console_keys.jar's ConsoleKeys reads them at every key tap (add-console-keys): NAV/MAP, MEDIA and
+         * TEL open CarPlay, RADIO Now Playing, unless their marker exists. install.sh writes
+         * console_key_radio_off with the first console_keys.jar: RADIO stays the radio until ticked. */
+        new Settings("console_key_nav_off", false, LIVE, SCREEN_CONSOLE_KEYS, null),
+        new Settings("console_key_media_off", false, LIVE, SCREEN_CONSOLE_KEYS, null),
+        new Settings("console_key_tel_off", false, LIVE, SCREEN_CONSOLE_KEYS, null),
+        new Settings("console_key_radio_off", false, LIVE, SCREEN_CONSOLE_KEYS, null),
     };
 
     /* Flag file name in /mnt/app. */
@@ -136,12 +148,12 @@ public final class Settings {
 
     /* A file-choice row: the file in /mnt/app holds the value, which takes effect at once. With a
      * single non-null value it is a marker: any present file means that choice. */
-    private Settings(String flag, String[] values, int screen) {
+    private Settings(String flag, String[] values, int screen, String requires) {
         this.flag = flag;
         this.presentMeansTicked = true;
         this.effect = LIVE;
         this.screen = screen;
-        this.requires = null;
+        this.requires = requires;
         this.file = flag;
         this.key = null;
         this.values = values;

@@ -3,11 +3,13 @@
 //   https://github.com/luka-dev/mib2q-carplay-rgi)
 // Copyright (C) 2026 top11r - the CarPlay DSI controller hooks
 //
-// Patches the builder's own stock classes with calls into touch_cursor.jar (design D1) and
-// writes the patched class files into the jar's class tree. No stock code is in this repo.
-// Every hook must find exactly one site, so a firmware whose classes differ fails the build.
+// Patches the builder's own stock classes and writes the patched class files into a jar's class
+// tree. No stock code is in this repo. Every hook must find exactly one site, so a firmware whose
+// classes differ fails the build. Two parts, one per jar (only one jar may carry a stock class):
+//   controller: CarplayDSILifecycleController -> com.mhi2.hooks.CarplayHooks (carplay_hooks.jar)
+//   widget:     VirtualButton -> com.mhi2.touch.CursorPad (touch_cursor.jar)
 //
-//   java -cp <asm jars>:<this> HookPatch <stock lsd.jar> <output class dir>
+//   java -cp <asm jars>:<this> HookPatch <stock lsd.jar> <output class dir> controller|widget
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -31,7 +33,7 @@ import org.objectweb.asm.tree.analysis.Analyzer;
 import org.objectweb.asm.tree.analysis.BasicVerifier;
 
 public final class HookPatch {
-    static final String HOOKS = "com/mhi2/touch/TouchHooks";
+    static final String HOOKS = "com/mhi2/hooks/CarplayHooks";
     static final String PAD = "com/mhi2/touch/CursorPad";
     static final String WIDGET = "de/esolutions/hmi/widgets/audi/base/widgets/VirtualButton";
     static final String MODEL = "de/audi/atip/hmi/modelaccess/VirtualButtonModelGUI";
@@ -46,13 +48,18 @@ public final class HookPatch {
     static final String TOUCHES = "[Lde/audi/app/terminalmode/keyevents/TouchEvent;";
 
     public static void main(String[] args) throws Exception {
-        if (args.length != 2) throw new IllegalArgumentException("usage: HookPatch <stock lsd.jar> <class dir>");
+        if (args.length != 3 || !(args[2].equals("controller") || args[2].equals("widget"))) {
+            throw new IllegalArgumentException("usage: HookPatch <stock lsd.jar> <class dir> controller|widget");
+        }
         JarFile jar = new JarFile(args[0]);
         try {
-            write(args[1], WIDGET, widget(read(jar, WIDGET)));
-            write(args[1], CONTROLLER, controller(read(jar, CONTROLLER)));
-            write(args[1], KEYS, keys(read(jar, KEYS)));
-            write(args[1], OUTER, outer(read(jar, OUTER)));
+            if (args[2].equals("widget")) {
+                write(args[1], WIDGET, widget(read(jar, WIDGET)));
+            } else {
+                write(args[1], CONTROLLER, controller(read(jar, CONTROLLER)));
+                write(args[1], KEYS, keys(read(jar, KEYS)));
+                write(args[1], OUTER, outer(read(jar, OUTER)));
+            }
         } finally {
             jar.close();
         }
@@ -82,7 +89,7 @@ public final class HookPatch {
         return c;
     }
 
-    /* startService: inputFeatures = TouchHooks.inputFeatures(this$0, value); stopService: stop. */
+    /* startService: inputFeatures = CarplayHooks.inputFeatures(this$0, value); requestUI; stopService: stop. */
     static ClassNode controller(ClassNode c) {
         MethodNode start = method(c, "startService", null);
         int edits = 0;
@@ -101,6 +108,24 @@ public final class HookPatch {
             edits++;
         }
         require(edits == 1, CONTROLLER + ".startService: expected one inputFeatures store, got " + edits);
+        /* requestUI: DSICarplay.requestUI(CarplayHooks.requestUI(this$0, mapUIId(i))). */
+        MethodNode ui = method(c, "requestUI", "(I)V");
+        edits = 0;
+        insns = ui.instructions.toArray();
+        for (int i = 0; i < insns.length; i++) {
+            if (!(insns[i] instanceof MethodInsnNode)) continue;
+            MethodInsnNode call = (MethodInsnNode) insns[i];
+            if (call.getOpcode() != Opcodes.INVOKEINTERFACE || !call.name.equals("requestUI")
+                    || !call.owner.equals("org/dsi/ifc/carplay/DSICarplay") || !call.desc.equals("(I)V")) continue;
+            InsnList hook = new InsnList();
+            hook.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            hook.add(new FieldInsnNode(Opcodes.GETFIELD, CONTROLLER, THIS0, OUTER_DESC));
+            hook.add(new InsnNode(Opcodes.SWAP));
+            hook.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "requestUI", "(Ljava/lang/Object;I)I", false));
+            ui.instructions.insertBefore(call, hook);
+            edits++;
+        }
+        require(edits == 1, CONTROLLER + ".requestUI: expected one DSICarplay.requestUI call, got " + edits);
         entry(method(c, "stopService", "()V"), CONTROLLER, "stop", "(Ljava/lang/Object;)V", new int[0], false);
         return c;
     }
@@ -124,7 +149,7 @@ public final class HookPatch {
         return c;
     }
 
-    /* At method entry: TouchHooks.<name>(this$0, args...); a boolean hook returns early on true. */
+    /* At method entry: CarplayHooks.<name>(this$0, args...); a boolean hook returns early on true. */
     static void entry(MethodNode m, String owner, String name, String desc, int[] loads, boolean consumes) {
         InsnList hook = new InsnList();
         hook.add(new VarInsnNode(Opcodes.ALOAD, 0));
