@@ -4,27 +4,32 @@ Each release is on the [Releases](https://github.com/top11r/mhi2-aug22-carplay/r
 page, with a ready-made SD card archive. The history of the project this build is based
 on is in [chefranov's changelog](https://github.com/chefranov/mhi2-au37x-carplay/blob/main/CHANGELOG.md).
 
-## Unreleased
+## k3346-v1.8.0 — 2026-12-07
 
-- **Console keys open CarPlay.** While CarPlay is connected, a tap on NAV/MAP opens the
-  CarPlay map, TEL the phone and MEDIA Now Playing, instead of leaving CarPlay. Each key
-  has its own setting in *CarPlay settings › Controls › Console keys*: untick MEDIA to
-  keep it for the SD card. RADIO stays the radio unless you tick it there: then it opens
-  Now Playing, as in luka-dev's default. Ported from
-  [luka-dev's](https://github.com/luka-dev/mib2q-carplay-rgi) feature by hxsseeb.
-  It can be left out at install with `CONSOLE_KEYS=0` (an empty `NO_CONSOLE_KEYS` on the
-  card), as the touchpad cursor with `TOUCHPAD=0`. Both now hang off one new jar,
-  `carplay_hooks.jar`, installed while either is on.
-- **MEDIA opens the playing app.** With the console keys, MEDIA now opens the app that is
-  playing (Apple Music, a podcast app, about 85 apps in luka-dev's list) instead of Now
-  Playing; an app not in the list, or nothing playing, still gives Now Playing. Spotify
-  gets Now Playing (its player): iOS ignored its own link after the Audi radio paused
-  it. A small library, `libmedia_nav.so`, is installed with the console keys.
-- **Cover art keeps updating after the head unit restarts its phone service.** The
-  cockpit's new media screen got no covers, because they kept going to the old one.
-  Found and fixed by emotional-lau in
-  [chefranov's #88](https://github.com/chefranov/mhi2-au37x-carplay/issues/88), shipped
-  in his v1.1.15.
+**The console keys open CarPlay.** While CarPlay is connected, a tap on NAV/MAP opens the
+CarPlay map, TEL the phone and MEDIA the app that is playing, instead of leaving
+CarPlay, also when you press them from an Audi screen. Ported from
+[luka-dev's](https://github.com/luka-dev/mib2q-carplay-rgi) feature by hxsseeb; based on
+k3346-v1.7.0.
+
+- **MEDIA opens the playing app:** Apple Music, a podcast app, about 85 apps in
+  luka-dev's list. An app not in the list, or nothing played yet, gives Now Playing.
+  Spotify gives Now Playing too, which shows its player: on the car, iOS ignored
+  Spotify's own link after the Audi radio had paused it.
+- **RADIO stays the radio** unless you tick it: then it opens Now Playing, as in
+  luka-dev's default.
+- **Your choice:** each key has its own row in *CarPlay settings › Controls › Console
+  keys*; untick MEDIA to keep it for the SD card. Applies at once.
+- **Good to know:** with the phone unplugged every key is stock. Leave it all out with
+  `CONSOLE_KEYS=0` / `NO_CONSOLE_KEYS`. The console keys and the touchpad cursor now hang
+  off one new jar, `carplay_hooks.jar`, installed while either is on; MEDIA's app link
+  comes from a small library, `libmedia_nav.so`, installed with the console keys.
+
+**Also fixed: cover art keeps updating after the head unit restarts its phone service.**
+The cockpit's new media screen got no covers, because they kept going to the old one.
+Found and fixed by emotional-lau in
+[chefranov's #88](https://github.com/chefranov/mhi2-au37x-carplay/issues/88), shipped in
+his v1.1.15.
 
 ## k3346-v1.7.0 — 2026-12-06
 

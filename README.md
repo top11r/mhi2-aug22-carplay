@@ -40,8 +40,10 @@ what was tested on that firmware.
   (swipes move between items) and sets the cursor speed. Ported from
   [luka-dev](https://github.com/luka-dev/mib2q-carplay-rgi); the ring needs route guidance.
 - **Console keys open CarPlay**: while CarPlay is connected, NAV/MAP opens the CarPlay
-  map, TEL the phone and MEDIA Now Playing. Each key can stay stock in *CarPlay settings ›
-  Controls › Console keys*; RADIO stays the radio. Ported from
+  map, TEL the phone and MEDIA the app that is playing (Now Playing for Spotify, an app
+  not in luka-dev's list, or nothing played yet), also from an Audi screen. Each key can
+  stay stock in *CarPlay settings › Controls › Console keys*; RADIO stays the radio
+  unless ticked there, then it opens Now Playing. Ported from
   [luka-dev](https://github.com/luka-dev/mib2q-carplay-rgi) (by hxsseeb).
 - **Parking sensors beside CarPlay**: the side sensor popup opens next
   to CarPlay instead of replacing it. Reverse gear and the camera are unchanged.
@@ -249,6 +251,12 @@ then restart the MMI.
   (`cursor_render`, under `cursor_render_sup.sh`) instead of drawing inside dio_manager,
   pinch is `libtouch_pinch.so` preloaded after `libcarplay_hook.so`, and the jar hooks the
   stock classes at build time. `rgd_hook.jar` gives the ring its display layer (99).
+- **Console keys** ([`src/console_keys`](src/console_keys), [`src/media_nav`](src/media_nav)):
+  luka-dev's console keys and media-app links, ported to the K3346 HMI, whose CarPlay
+  library takes only four fixed screens: `console_keys.jar` asks for one of them, and
+  `libmedia_nav.so`, preloaded into dio_manager, turns MEDIA's request into the playing
+  app's link. The touchpad cursor and the console keys share `carplay_hooks.jar`, the one
+  patched copy of the stock CarPlay controller.
 
 ## Credits
 
