@@ -48,6 +48,7 @@ public final class ConsoleKeysTest {
         dir.delete();
         dir.mkdir();
         ConsoleKeys.dir = dir.getPath() + "/";
+        ConsoleKeys.mediaNav = dir.getPath() + "/libmedia_nav.so";
         Controller c = new Controller();
         c.dsiCarplay = Proxy.newProxyInstance(DSICarplay.class.getClassLoader(), new Class[] {DSICarplay.class},
             new InvocationHandler() {
@@ -104,6 +105,13 @@ public final class ConsoleKeysTest {
             w.keyPressed(0, 0, 0);
             check(stock[i].pressed == 1, "key " + ConsoleKeys.MODEL[i] + ": press stays stock");
         }
+        java.io.File lib = new java.io.File(ConsoleKeys.mediaNav);
+        lib.createNewFile();
+        screens.clear();
+        ((ButtonListener) CarplayHooks.field(models[1], "buttonListener")).keyTyped(0, 0, 0);
+        check(screens.size() == 1 && ((Integer) screens.get(0)).intValue() == 4 && hook.requestUI(c, 0) == 4,
+            "with libmedia_nav.so MEDIA asks for 4 (music:, rewritten to the playing app), also after the switch");
+        lib.delete();
         screens.clear();
         nav.keyTyped(0, 0, 1);
         check(stock[0].typed == 2 && screens.isEmpty(), "another terminal: stock");

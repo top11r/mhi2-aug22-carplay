@@ -49,7 +49,7 @@
   "touchpad_cursor_speed.fast": "Швидко",
   "screen.console_keys": "Кнопки консолі",
   "console_key_nav_off": "NAV відкриває мапу CarPlay",
-  "console_key_media_off": "MEDIA відкриває «Зараз грає»",
+  "console_key_media_off": "MEDIA відкриває застосунок, що грає",
   "console_key_tel_off": "TEL відкриває телефон CarPlay",
   "console_key_radio_off": "RADIO відкриває «Зараз грає»"
 }

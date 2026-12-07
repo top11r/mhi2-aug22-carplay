@@ -27,7 +27,8 @@
 #      settings menu, and the
 #      parking-sensor popup beside CarPlay unless left out with PDC=0)
 #      and the native hooks into /mnt/app/eso/hmi/lib.
-#   4. Adds LD_PRELOAD for the cover-art hook (and the touchpad's pinch
+#   4. Adds LD_PRELOAD for the cover-art hook (and the touchpad's pinch library and
+#      the console keys' libmedia_nav.so
 #      library after it) to the carplay child in smartphone_integrator.json -
 #      line-based, no sed (the unit has none).
 #   5. Installs route guidance (RGI): the RGI jar, the cluster renderer, and a
@@ -108,6 +109,8 @@ COVERART=${COVERART:-1}
 # cursor and the console keys both hang off carplay_hooks.jar, the one patched copy of
 # the stock CarPlay controller: it is installed while either of them is.
 KEYS=${CONSOLE_KEYS:-1}
+# MEDIA opens the playing app: libmedia_nav.so, preloaded after the hook, goes with the keys.
+MEDIA_SO=$LIB_DIR/libmedia_nav.so
 HOOKS=1
 [ "$DPAD" = "0" ] && [ "$KEYS" = "0" ] && HOOKS=0
 TOUCH_JAR=$JARS_DIR/touch_cursor.jar
@@ -233,7 +236,9 @@ if [ "$DPAD" != "0" ]; then
     done
 fi
 [ "$COVERART" = "0" ] || [ -f "$BIN_DIR/coverart_hook.jar" ] || die "missing payload file: $BIN_DIR/coverart_hook.jar (or set COVERART=0)"
-[ "$KEYS" = "0" ] || [ -f "$BIN_DIR/console_keys.jar" ] || die "missing payload file: $BIN_DIR/console_keys.jar (or set CONSOLE_KEYS=0)"
+for f in console_keys.jar libmedia_nav.so; do
+    [ "$KEYS" = "0" ] || [ -f "$BIN_DIR/$f" ] || die "missing payload file: $BIN_DIR/$f (or set CONSOLE_KEYS=0)"
+done
 [ "$HOOKS" = "0" ] || [ -f "$BIN_DIR/carplay_hooks.jar" ] || die "missing payload file: $BIN_DIR/carplay_hooks.jar (or set TOUCHPAD=0 and CONSOLE_KEYS=0)"
 
 if [ "$RGI" != "0" ]; then
@@ -567,9 +572,11 @@ if [ -n "${RADIO_DEFAULT:-}" ]; then
         || say "!! could not create /mnt/app/console_key_radio_off - RADIO will open Now Playing"
 fi
 put_file "$BIN_DIR/mmi_settings.jar" "$JARS_DIR/mmi_settings.jar" 755 || die "copy mmi_settings.jar failed"
-# The cursor ring's renderer and supervisor, and the pinch library (preloaded below).
-for f in cursor_render cursor_render_sup.sh libtouch_pinch.so; do
-    if [ "$DPAD" = "0" ]; then
+# The cursor ring's renderer and supervisor, the pinch library and the console keys'
+# libmedia_nav.so (both preloaded below).
+for f in cursor_render cursor_render_sup.sh libtouch_pinch.so libmedia_nav.so; do
+    off=$DPAD; [ "$f" = libmedia_nav.so ] && off=$KEYS
+    if [ "$off" = "0" ]; then
         [ -f "$LIB_DIR/$f" ] && { rm -f "$LIB_DIR/$f" && say "removed: $LIB_DIR/$f" || say "!! could not remove $LIB_DIR/$f"; }
     else
         put_file "$BIN_DIR/$f" "$LIB_DIR/$f" 755 || die "copy $f failed"
@@ -689,19 +696,23 @@ else
     say "ok: LD_PRELOAD=$SO_DEST added to the carplay child"
 fi
 
-# The pinch library rides on our entry, after the hook (it chains to it with
-# RTLD_NEXT): "LD_PRELOAD=<hook>:<pinch>" with the touchpad, "<hook>" without.
-# Our entry only, in a copy renamed over the config as above.
-PINCH_ENTRY=$SO_DEST:$PINCH_SO
+# The pinch library and libmedia_nav.so ride on our entry, after the hook (each chains
+# to the next definition with RTLD_NEXT): "LD_PRELOAD=<hook>[:<pinch>][:<media_nav>]",
+# with the touchpad and the console keys.  Our entry only, in a copy renamed over the
+# config as above.
+WANT=$SO_DEST
+[ "$DPAD" = "0" ] || WANT=$WANT:$PINCH_SO
+[ "$KEYS" = "0" ] || WANT=$WANT:$MEDIA_SO
 NEW=$CFG.new
 cp -p "$CFG" "$NEW" && : > "$NEW" || die "cannot write $NEW"
 CHANGED=0
 while IFS= read -r line || [ -n "$line" ]; do
     case "$line" in
-        *"$PINCH_ENTRY\""*)
-            [ "$DPAD" = "0" ] && { line=${line%%"$PINCH_ENTRY\""*}$SO_DEST\"${line#*"$PINCH_ENTRY\""}; CHANGED=1; } ;;
-        *"$SO_DEST\""*)
-            [ "$DPAD" = "0" ] || { line=${line%%"$SO_DEST\""*}$PINCH_ENTRY\"${line#*"$SO_DEST\""}; CHANGED=1; } ;;
+        *"LD_PRELOAD=$SO_DEST"*\"*)
+            head=${line%%"LD_PRELOAD=$SO_DEST"*}
+            rest=${line#*"LD_PRELOAD=$SO_DEST"}
+            new="${head}LD_PRELOAD=$WANT\"${rest#*\"}"
+            [ "$new" = "$line" ] || { line=$new; CHANGED=1; } ;;
     esac
     echo "$line" >> "$NEW"
 done < "$CFG"
@@ -709,8 +720,7 @@ if [ "$CHANGED" = "0" ]; then
     rm -f "$NEW"
 elif grep "libcarplay_hook.so" "$NEW" > /dev/null 2>&1; then
     mv "$NEW" "$CFG" || { rm -f "$NEW"; die "could not replace $CFG - it is unchanged"; }
-    [ "$DPAD" = "0" ] && say "ok: pinch library taken off the carplay child" \
-        || say "ok: LD_PRELOAD=$PINCH_ENTRY on the carplay child"
+    say "ok: LD_PRELOAD=$WANT on the carplay child"
 else
     rm -f "$NEW"
     die "patched config lost the hook - config not touched"
@@ -1018,7 +1028,7 @@ say "--- installed files ---"
 ls -l "$SO_DEST" 2>&1 | while IFS= read -r l; do say "$l"; done
 [ "$HOOKS" = "0" ] || ls -l "$JARS_DIR/carplay_hooks.jar" 2>&1 | while IFS= read -r l; do say "$l"; done
 [ "$DPAD" = "0" ] || ls -l "$TOUCH_JAR" "$CURSOR_BIN" "$CURSOR_SUP" "$PINCH_SO" 2>&1 | while IFS= read -r l; do say "$l"; done
-[ "$KEYS" = "0" ] || ls -l "$JARS_DIR/console_keys.jar" 2>&1 | while IFS= read -r l; do say "$l"; done
+[ "$KEYS" = "0" ] || ls -l "$JARS_DIR/console_keys.jar" "$MEDIA_SO" 2>&1 | while IFS= read -r l; do say "$l"; done
 [ "$COVERART" = "0" ] || ls -l "$JARS_DIR/coverart_hook.jar" 2>&1 | while IFS= read -r l; do say "$l"; done
 [ "$PDC" = "1" ] && ls -l "$JARS_DIR/pdc_hook.jar" 2>&1 | while IFS= read -r l; do say "$l"; done
 if [ "$RGI" != "0" ]; then
@@ -1057,8 +1067,8 @@ if [ "$DPAD" != "0" ]; then
 fi
 if [ "$KEYS" != "0" ]; then
     say ""
-    say "During CarPlay, NAV/MAP, MEDIA and TEL open CarPlay's map, Now Playing and"
-    say "phone; each can stay stock in CarPlay settings > Controls > Console keys."
+    say "During CarPlay, NAV/MAP, MEDIA and TEL open CarPlay's map, the playing app"
+    say "and the phone; each can stay stock in CarPlay settings > Controls > Console keys."
 fi
 if [ "$ALTSCREEN" != "0" ]; then
     say ""

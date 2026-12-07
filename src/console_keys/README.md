@@ -1,8 +1,9 @@
 # console_keys
 
 While CarPlay is connected, a tap on NAV/MAP opens CarPlay's map, TEL its phone and MEDIA
-Now Playing, after luka-dev's console keys (mib2q-carplay-rgi #109, by hxsseeb). RADIO opens
-Now Playing as in his default, once ticked: the installer unticks it, so it stays the Audi radio.
+the playing app (with `libmedia_nav.so`, see `src/media_nav`; Now Playing without it), after
+luka-dev's console keys (mib2q-carplay-rgi #109, by hxsseeb). RADIO opens Now Playing as in his
+default, once ticked: the installer unticks it, so it stays the Audi radio.
 
 `ConsoleKeys` wraps the stock listeners of button models 116, 114, 118 and 119 at the CarPlay
 session start (called by `carplay_hooks.jar`, which must be installed with this jar) and

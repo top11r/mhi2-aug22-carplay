@@ -28,6 +28,11 @@ public final class ConsoleKeys implements CarplayHook {
     /* DSICarplay UI ids: PHONE 2, NAVIGATION 3, MEDIA_NOWPLAYING 5 (4 is music:, Apple Music only). */
     static final int[] MODEL = {NAV, MEDIA, TEL, RADIO};
     static final int[] SCREEN = {3, 5, 2, 5};
+    /* With libmedia_nav.so in dio_manager, MEDIA asks for 4: dio_manager sends music:, which
+     * the library turns into the playing app's own link (nowplaying: when unknown). Without
+     * it music: would open Apple Music whatever plays, so MEDIA keeps Now Playing. */
+    static final int MEDIA_APP = 4;
+    static String mediaNav = "/mnt/app/eso/hmi/lib/libmedia_nav.so"; // host tests point this elsewhere
     static final int SWITCH_TO_TERMINAL_MODE_CHOICE = 4095;
     private static final long REPRESS_GUARD_MS = 1000L;
     /* In MODEL order: the key opens CarPlay unless its marker exists (mmi_settings' Console keys). */
@@ -95,6 +100,7 @@ public final class ConsoleKeys implements CarplayHook {
     }
 
     static int screen(int model) {
+        if (model == MEDIA && new java.io.File(mediaNav).exists()) return MEDIA_APP;
         for (int i = 0; i < MODEL.length; i++) if (MODEL[i] == model) return SCREEN[i];
         return 0;
     }
@@ -169,11 +175,12 @@ public final class ConsoleKeys implements CarplayHook {
             try {
                 if (terminal == 0 && session != null && enabled(index)) {
                     DSICarplay dsi = (DSICarplay) CarplayHooks.field(controller, "dsiCarplay");
+                    int ui = screen(key);
                     parkedAt = System.currentTimeMillis();
-                    parked = screen(key);
-                    if (dsi != null) dsi.requestUI(screen(key));
+                    parked = ui;
+                    if (dsi != null) dsi.requestUI(ui);
                     switchToCarPlay(fw);
-                    log("key " + key + " -> CarPlay screen " + screen(key));
+                    log("key " + key + " -> CarPlay screen " + ui);
                     return;
                 }
             } catch (Throwable t) {

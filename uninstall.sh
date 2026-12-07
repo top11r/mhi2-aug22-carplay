@@ -14,6 +14,7 @@ JARS_DIR=/mnt/app/eso/hmi/lsd/jars
 LIB_DIR=/mnt/app/eso/hmi/lib
 SO_DEST=$LIB_DIR/libcarplay_hook.so
 PINCH_SO=$LIB_DIR/libtouch_pinch.so
+MEDIA_SO=$LIB_DIR/libmedia_nav.so
 CFG=/mnt/system/etc/eso/production/smartphone_integrator.json
 LOG=/tmp/carplay_uninstall.log
 
@@ -59,7 +60,10 @@ strip_cfg() {
     TMP=$CFG.strip
     : > "$TMP" || return 1
     while IFS= read -r line || [ -n "$line" ]; do
-        # The pinch library rides on our entry (":<pinch>" after the hook): off first.
+        # The pinch library and libmedia_nav.so ride on our entry (":<lib>" after the hook): off first.
+        case "$line" in
+            *":$MEDIA_SO"*) line=${line%%":$MEDIA_SO"*}${line#*":$MEDIA_SO"} ;;
+        esac
         case "$line" in
             *":$PINCH_SO"*) line=${line%%":$PINCH_SO"*}${line#*":$PINCH_SO"} ;;
         esac
@@ -174,7 +178,7 @@ rm -f /mnt/app/rgd_disable /mnt/app/rgd_cluster_ctx /mnt/app/rgd_rgtype \
       /mnt/app/mmi_settings_defaults 2>/dev/null
 
 # The touchpad cursor: supervisor before renderer, the pinch library, and its settings.
-for f in "$LIB_DIR/cursor_render_sup.sh" "$LIB_DIR/cursor_render" "$PINCH_SO"; do
+for f in "$LIB_DIR/cursor_render_sup.sh" "$LIB_DIR/cursor_render" "$PINCH_SO" "$MEDIA_SO"; do
     [ -f "$f" ] && { rm -f "$f" && say "removed: $f" || say "!! could not remove $f"; }
 done
 rm -f /mnt/app/touchpad_dpad /mnt/app/touchpad_cursor_speed /mnt/app/console_key_nav_off \
