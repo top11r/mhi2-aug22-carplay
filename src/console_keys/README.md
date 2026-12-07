@@ -1,7 +1,7 @@
 # console_keys
 
 While CarPlay is connected, a tap on NAV/MAP opens CarPlay's map, TEL its phone and MEDIA
-Now Playing, after luka-dev's console keys (mib2q-carplay-rgi #109, by hxsseeb). RADIO
+the playing app (with `libmedia_nav.so`, see `src/media_nav`; Now Playing without it), after luka-dev's console keys (mib2q-carplay-rgi #109, by hxsseeb). RADIO
 stays the Audi radio: on K3346 the phone can only be asked for four fixed screens
 (`DSICarplay.requestUI(int)`), and RADIO could only open Now Playing again.
 

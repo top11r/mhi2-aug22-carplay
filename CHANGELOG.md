@@ -14,6 +14,10 @@ on is in [chefranov's changelog](https://github.com/chefranov/mhi2-au37x-carplay
   It can be left out at install with `CONSOLE_KEYS=0` (an empty `NO_CONSOLE_KEYS` on the
   card), as the touchpad cursor with `TOUCHPAD=0`. Both now hang off one new jar,
   `carplay_hooks.jar`, installed while either is on.
+- **MEDIA opens the playing app.** With the console keys, MEDIA now opens the app that is
+  playing (Spotify, a podcast app, about 85 apps in luka-dev's list) instead of Now
+  Playing; an app not in the list, or nothing playing, still gives Now Playing. A small
+  library, `libmedia_nav.so`, is installed with the console keys.
 
 ## k3346-v1.7.0 — 2026-12-06
 

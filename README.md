@@ -290,6 +290,10 @@ below, which is under GPL-3.0-or-later:
   [`src/console_keys`](src/console_keys) (`bin/console_keys.jar`, NAV/MAP, MEDIA and TEL open
   CarPlay, after luka-dev's console keys by hxsseeb), GPL-3.0-or-later, top11r. Built with
   each folder's `build.sh` and a stock `lsd.jar` (carplay_hooks also needs ASM).
+- [`src/media_nav`](src/media_nav) (`bin/libmedia_nav.so`, MEDIA opens the playing app),
+  luka-dev's GPL-3.0-or-later app table ported by top11r (see
+  [`src/media_nav/LICENSE`](src/media_nav/LICENSE)). Built with `src/media_nav/build.sh` in a
+  QNX 6.5 toolchain container.
 - [`src/pdc_hook`](src/pdc_hook) (`bin/pdc_hook.jar`, the parking-sensor popup beside
   CarPlay), luka-dev's GPL-3.0-or-later code ported by top11r (see
   [`src/pdc_hook/LICENSE`](src/pdc_hook/LICENSE)); its replacements of stock HMI
