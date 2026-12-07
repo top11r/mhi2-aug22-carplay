@@ -542,6 +542,9 @@ if [ -f "$JARS_DIR/dpad_hook.jar" ]; then
     rm -f "$JARS_DIR/dpad_hook.jar" && say "removed: $JARS_DIR/dpad_hook.jar (replaced by touch_cursor.jar)" \
         || die "could not remove $JARS_DIR/dpad_hook.jar - it would clash with touch_cursor.jar"
 fi
+# RADIO opens Now Playing unless console_key_radio_off exists: off with the first
+# console_keys.jar (also on an update, whose settings stamp is older than the keys).
+[ "$KEYS" != "0" ] && [ ! -f "$JARS_DIR/console_keys.jar" ] && RADIO_DEFAULT=1
 for pair in "carplay_hooks.jar:$HOOKS:CarPlay hooks for the touchpad cursor and the console keys" \
         "touch_cursor.jar:$DPAD:touchpad cursor" "console_keys.jar:$KEYS:console keys open CarPlay" \
         "coverart_hook.jar:$COVERART:album art in the virtual cockpit"; do
@@ -559,6 +562,10 @@ for pair in "carplay_hooks.jar:$HOOKS:CarPlay hooks for the touchpad cursor and 
         say "ok: $JARS_DIR/$jar"
     fi
 done
+if [ -n "${RADIO_DEFAULT:-}" ]; then
+    touch /mnt/app/console_key_radio_off && say "ok: RADIO stays the radio (tick it in CarPlay settings > Controls > Console keys)" \
+        || say "!! could not create /mnt/app/console_key_radio_off - RADIO will open Now Playing"
+fi
 put_file "$BIN_DIR/mmi_settings.jar" "$JARS_DIR/mmi_settings.jar" 755 || die "copy mmi_settings.jar failed"
 # The cursor ring's renderer and supervisor, and the pinch library (preloaded below).
 for f in cursor_render cursor_render_sup.sh libtouch_pinch.so; do

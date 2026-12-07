@@ -19,7 +19,8 @@ Cursor), and Cursor Speed is `touchpad_cursor_speed` holding `very_slow`, `slow`
 re-reads both at most every 250 ms, so they act on the next touch, without a note.
 With `console_keys.jar`, its *Console keys* submenu has one checkbox per key, read at every tap: NAV/MAP, MEDIA and
 TEL open CarPlay unless unticked (the markers `console_key_nav_off`, `console_key_media_off`,
-`console_key_tel_off`).
+`console_key_tel_off`), and RADIO opens Now Playing unless `console_key_radio_off` exists, which
+the installer writes with the first `console_keys.jar` (RADIO stays the radio until ticked).
 
 GPL-3.0-or-later, copyright top11r, with an additional permission to combine it with the
 head unit's own HMI classes – see [LICENSE](LICENSE).

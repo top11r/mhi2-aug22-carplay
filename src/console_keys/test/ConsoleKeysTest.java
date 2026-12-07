@@ -67,7 +67,7 @@ public final class ConsoleKeysTest {
                 }
             }));
         int n = ConsoleKeys.MODEL.length;
-        check(n == 3 && ConsoleKeys.screen(119) == 0, "NAV, MEDIA and TEL only: RADIO stays stock");
+        check(n == 4 && ConsoleKeys.MODEL[3] == 119, "NAV, MEDIA, TEL and RADIO");
         ButtonModel[] models = new ButtonModel[n];
         Stock[] stock = new Stock[n];
         for (int i = 0; i < n; i++) {
@@ -84,10 +84,18 @@ public final class ConsoleKeysTest {
 
         ConsoleKeys hook = new ConsoleKeys();
         check(hook.inputFeatures(c, 9) == 9, "session start: inputFeatures unchanged");
-        check(ConsoleKeys.enabled(0) && ConsoleKeys.enabled(1) && ConsoleKeys.enabled(2),
-            "defaults: NAV, MEDIA, TEL on");
+        check(ConsoleKeys.enabled(0) && ConsoleKeys.enabled(1) && ConsoleKeys.enabled(2) && ConsoleKeys.enabled(3),
+            "no markers: every key on");
+        ButtonListener radio = (ButtonListener) CarplayHooks.field(models[3], "buttonListener");
+        marker(dir, ConsoleKeys.MARKER[3], true); // as install.sh writes it on the first install
+        radio.keyTyped(0, 0, 0);
+        check(stock[3].typed == 1 && screens.isEmpty(), "RADIO unticked (install default): the Audi radio");
+        marker(dir, ConsoleKeys.MARKER[3], false);
+        radio.keyTyped(0, 0, 0);
+        check(stock[3].typed == 1 && screens.size() == 1 && ((Integer) screens.get(0)).intValue() == 5,
+            "RADIO ticked: Now Playing, " + screens);
         int[] want = {3, 5, 2};
-        for (int i = 0; i < n; i++) {
+        for (int i = 0; i < want.length; i++) {
             ButtonListener w = (ButtonListener) CarplayHooks.field(models[i], "buttonListener");
             screens.clear();
             w.keyTyped(0, 0, 0);

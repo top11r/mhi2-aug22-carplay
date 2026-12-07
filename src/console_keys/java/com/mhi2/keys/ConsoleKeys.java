@@ -16,21 +16,23 @@ import org.dsi.ifc.carplay.DSICarplay;
 /* A tap on a console key opens CarPlay while it is connected, after luka-dev's ConsoleKeyCarPlay
  * (mib2q-carplay-rgi, by hxsseeb, #109), with a setting per key (MARKER). console_keys.jar's
  * feature in carplay_hooks.jar, which calls it at the CarPlay session start and end. The stock
- * AbstractAppManagerCore listens on button models 116 NAV/MAP, 114 MEDIA and 118 TEL; their
- * listeners are wrapped at the session start and restored at its end. The HMI fires keyTyped on a
- * tap, so the tap is diverted there; keyPressed, keyReleased and keyLongTyped stay stock. K3346's
- * DSICarplay has requestUI(int) only (no requestUI2 URLs), so MEDIA opens Now Playing; RADIO (119)
- * would open the same screen and stays the Audi radio. The screen comes up with the stock
+ * AbstractAppManagerCore listens on button models 116 NAV/MAP, 114 MEDIA, 118 TEL and 119 RADIO;
+ * their listeners are wrapped at the session start and restored at its end. The HMI fires keyTyped
+ * on a tap, so the tap is diverted there; keyPressed, keyReleased and keyLongTyped stay stock.
+ * K3346's DSICarplay has requestUI(int) only (no requestUI2 URLs), so MEDIA opens Now Playing.
+ * RADIO opens Now Playing as in luka-dev's default; install.sh writes its marker on the first
+ * install, so it stays the Audi radio until ticked. The screen comes up with the stock
  * "switch to Apple CarPlay" choice that rgd_hook's CarPlayDisclaimerSkip also flips. */
 public final class ConsoleKeys implements CarplayHook {
-    static final int NAV = 116, MEDIA = 114, TEL = 118;
+    static final int NAV = 116, MEDIA = 114, TEL = 118, RADIO = 119;
     /* DSICarplay UI ids: PHONE 2, NAVIGATION 3, MEDIA_NOWPLAYING 5 (4 is music:, Apple Music only). */
-    static final int[] MODEL = {NAV, MEDIA, TEL};
-    static final int[] SCREEN = {3, 5, 2};
+    static final int[] MODEL = {NAV, MEDIA, TEL, RADIO};
+    static final int[] SCREEN = {3, 5, 2, 5};
     static final int SWITCH_TO_TERMINAL_MODE_CHOICE = 4095;
     private static final long REPRESS_GUARD_MS = 1000L;
     /* In MODEL order: the key opens CarPlay unless its marker exists (mmi_settings' Console keys). */
-    static final String[] MARKER = {"console_key_nav_off", "console_key_media_off", "console_key_tel_off"};
+    static final String[] MARKER = {"console_key_nav_off", "console_key_media_off", "console_key_tel_off",
+        "console_key_radio_off"};
     static String dir = "/mnt/app/"; // host tests point this elsewhere
 
     private static volatile Object session;
