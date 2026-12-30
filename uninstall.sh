@@ -23,6 +23,9 @@ RGD_SO=$LIB_DIR/librgd_hook.so
 TEL_SO=$LIB_DIR/libcarplay_tel.so
 RGD_JAR=$JARS_DIR/rgd_hook.jar
 RENDER=$LIB_DIR/maneuver_render
+KDK_SO=$LIB_DIR/libkdk_strip.so
+DM_CFG=/mnt/system/etc/eso/production/displaymanager.json
+DM_LINE='            { "id" : 97, "annotation" : true, "filtering" : "nearest" },'
 ATLAS=$LIB_DIR/flag_atlas.rgba
 BLANK=$LIB_DIR/rgd_blank.png
 SHADER_DIR=$LIB_DIR/shaders
@@ -113,6 +116,20 @@ elif [ ! -f "$CFG.orig" ]; then
     say "no LD_PRELOAD in the config - nothing to undo"
 fi
 
+# Our line in displaymanager.json (install.sh's kdk_entry): the file without it is stock.
+if grep '"id" : 97' "$DM_CFG" > /dev/null 2>&1; then
+    cp -p "$DM_CFG" "$DM_CFG.new" && : > "$DM_CFG.new" && while IFS= read -r line || [ -n "$line" ]; do
+        [ "$line" = "$DM_LINE" ] || echo "$line" || break
+    done < "$DM_CFG" >> "$DM_CFG.new"
+    if grep '"force_res_aspect"' "$DM_CFG.new" > /dev/null 2>&1 && ! grep '"id" : 97' "$DM_CFG.new" > /dev/null 2>&1; then
+        mv "$DM_CFG.new" "$DM_CFG" && say "maneuver window taken out of $DM_CFG" \
+            || say "!! could not restore $DM_CFG - take the \"id\" : 97 line out by hand"
+    else
+        rm -f "$DM_CFG.new"
+        say "!! could not restore $DM_CFG - take the \"id\" : 97 line out by hand"
+    fi
+fi
+
 # ---------------------------------------------------------------- files
 # ---------------------------------------------------------------- route guidance
 # The shim goes first, for the same reason the config did: if anything below
@@ -140,7 +157,7 @@ fi
 # The supervisor goes before the renderer it starts, so nothing restarts it
 # between the two.  Anything already running keeps running until the reboot
 # this script ends by asking for.
-for f in "$SUPERVISOR" "$RENDER" "$ATLAS" "$BLANK" "$RGD_JAR" "$RGD_SO" "$TEL_SO"; do
+for f in "$SUPERVISOR" "$RENDER" "$KDK_SO" "$ATLAS" "$BLANK" "$RGD_JAR" "$RGD_SO" "$TEL_SO"; do
     if [ -f "$f" ]; then
         rm -f "$f" && say "removed: $f" || say "!! could not remove $f"
     fi

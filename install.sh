@@ -33,7 +33,8 @@
 #      line-based, no sed (the unit has none).
 #   5. Installs route guidance (RGI): the RGI jar, the cluster renderer, and a
 #      shim in front of mm-ipod that preloads the hook and starts the
-#      renderer's supervisor.  Skip it with RGI=0.
+#      renderer's supervisor.  Adds the renderer's window to displaymanager.json
+#      (libkdk_strip.so).  Skip it with RGI=0.
 #   6. Installs the CarPlay map in the cluster (AltScreen): its renderer and
 #      supervisor, and the marker that turns it on.  Needs route guidance;
 #      skip it alone with ALTSCREEN=0.
@@ -68,6 +69,10 @@ RGD_SO=$LIB_DIR/librgd_hook.so
 TEL_SO=$LIB_DIR/libcarplay_tel.so
 RGD_JAR=$JARS_DIR/rgd_hook.jar
 RENDER=$LIB_DIR/maneuver_render
+# Keeps the cockpit's own straight arrow off the maneuver tile: preloaded into the renderer.
+KDK_SO=$LIB_DIR/libkdk_strip.so
+DM_CFG=/mnt/system/etc/eso/production/displaymanager.json
+DM_LINE='            { "id" : 97, "annotation" : true, "filtering" : "nearest" },'
 ATLAS=$LIB_DIR/flag_atlas.rgba
 BLANK=$LIB_DIR/rgd_blank.png
 SHADER_DIR=$LIB_DIR/shaders
@@ -245,7 +250,7 @@ if [ "$RGI" != "0" ]; then
     for f in rgd_hook.jar librgd_hook.so libcarplay_tel.so; do
         [ -f "$BIN_DIR/$f" ] || die "missing payload file: $BIN_DIR/$f (or set RGI=0)"
     done
-    for f in maneuver_render flag_atlas.rgba rgd_blank.png; do
+    for f in maneuver_render libkdk_strip.so flag_atlas.rgba rgd_blank.png; do
         [ -f "$BIN_DIR/$f" ] || die "missing payload file: $BIN_DIR/$f (or set RGI=0)"
     done
     # K3346: no compiled shaders - see the route-guidance step.
@@ -726,6 +731,28 @@ else
     die "patched config lost the hook - config not touched"
 fi
 
+# kdk_entry add|drop - our line in displaymanager.json's "displayables" list (see
+# src/kdk_strip): it lets the maneuver window switch off the cockpit's own straight
+# arrow.  One whole line, so dropping it gives the stock file back; built in a
+# copy renamed over the config, as above.
+kdk_entry() {
+    [ -f "$DM_CFG" ] || return 1
+    cp -p "$DM_CFG" "$DM_CFG.new" && : > "$DM_CFG.new" || { rm -f "$DM_CFG.new"; return 1; }
+    HITS=0
+    while IFS= read -r line || [ -n "$line" ]; do
+        [ "$line" = "$DM_LINE" ] && continue
+        echo "$line" || { HITS=9; break; }
+        case "$line" in
+            *'"displayables" : ['*)
+                HITS=$((HITS + 1))
+                [ "$1" = "drop" ] || echo "$DM_LINE" || { HITS=9; break; } ;;
+        esac
+    done < "$DM_CFG" >> "$DM_CFG.new"
+    [ "$HITS" = "1" ] && mv "$DM_CFG.new" "$DM_CFG" && return 0
+    rm -f "$DM_CFG.new"
+    return 1
+}
+
 # ---------------------------------------------------------------- route guidance
 if [ "$RGI" != "0" ]; then
     say ""
@@ -751,6 +778,16 @@ if [ "$RGI" != "0" ]; then
     chmod 755 "$RENDER.new"
     mv "$RENDER.new" "$RENDER" || die "could not put maneuver_render in place"
     say "ok: $RENDER"
+
+    put_file "$BIN_DIR/libkdk_strip.so" "$KDK_SO" 755 || die "copy libkdk_strip.so failed"
+    say "ok: $KDK_SO"
+    if grep '"id" : 97' "$DM_CFG" > /dev/null 2>&1; then
+        say "ok: the maneuver window is already in $DM_CFG"
+    elif kdk_entry add; then
+        say "ok: maneuver window added to $DM_CFG"
+    else
+        say "!! $DM_CFG not changed - the cockpit's own straight arrow can cover the maneuver in the Sport layout"
+    fi
 
     cp "$BIN_DIR/flag_atlas.rgba" "$ATLAS" || die "copy flag_atlas.rgba failed"
     cp "$BIN_DIR/rgd_blank.png" "$BLANK" || die "copy rgd_blank.png failed"
@@ -790,6 +827,9 @@ if [ "$RGI" != "0" ]; then
 # mm-ipod shim; exits when /mnt/app/rgd_disable appears.
 BIN=/mnt/app/eso/hmi/lib/maneuver_render
 LOG=/dev/null
+# Only with the window in displaymanager's list: without it the strip shows in the tile.
+KDK=/mnt/app/eso/hmi/lib/libkdk_strip.so
+[ -f "$KDK" ] && grep '"id" : 97' /mnt/system/etc/eso/production/displaymanager.json > /dev/null 2>&1 || KDK=
 # The lock lives in RAM on purpose: a reboot must clear it, and a stale lock
 # from a hard power-off must not block the next start.
 LOCK=/dev/shmem/rgd_render_sup.pid
@@ -816,7 +856,11 @@ echo $$ > "$LOCK"
 [ -x /mnt/app/eso/hmi/lib/altscreen_sup.sh ] && /mnt/app/eso/hmi/lib/altscreen_sup.sh &
 
 while [ ! -f /mnt/app/rgd_disable ]; do
-    "$BIN" >> "$LOG" 2>&1
+    if [ -n "$KDK" ]; then
+        LD_PRELOAD=$KDK "$BIN" >> "$LOG" 2>&1
+    else
+        "$BIN" >> "$LOG" 2>&1
+    fi
     # A crash loop must not spin on flash writes.
     sleep 2
 done
@@ -987,7 +1031,10 @@ if [ "$RGI" = "0" ] && { [ -f "$RGD_JAR" ] || [ -f "$SBIN/rgd_real/mm-ipod" ]; }
             && mv "$SBIN/mm-ipod.new" "$SBIN/mm-ipod" \
             && say "restored $SBIN/mm-ipod" || die "could not restore $SBIN/mm-ipod"
     fi
-    for f in "$SUPERVISOR" "$RENDER" "$ATLAS" "$BLANK" "$RGD_JAR" "$RGD_SO" "$TEL_SO"; do
+    if grep '"id" : 97' "$DM_CFG" > /dev/null 2>&1; then
+        kdk_entry drop && say "ok: maneuver window taken out of $DM_CFG" || say "!! could not restore $DM_CFG"
+    fi
+    for f in "$SUPERVISOR" "$RENDER" "$KDK_SO" "$ATLAS" "$BLANK" "$RGD_JAR" "$RGD_SO" "$TEL_SO"; do
         [ -f "$f" ] && { rm -f "$f" && say "removed: $f" || say "!! could not remove $f"; }
     done
     if [ -d "$SHADER_DIR" ]; then
@@ -1032,7 +1079,7 @@ ls -l "$SO_DEST" 2>&1 | while IFS= read -r l; do say "$l"; done
 [ "$COVERART" = "0" ] || ls -l "$JARS_DIR/coverart_hook.jar" 2>&1 | while IFS= read -r l; do say "$l"; done
 [ "$PDC" = "1" ] && ls -l "$JARS_DIR/pdc_hook.jar" 2>&1 | while IFS= read -r l; do say "$l"; done
 if [ "$RGI" != "0" ]; then
-    ls -l "$RGD_JAR" "$RGD_SO" "$TEL_SO" "$RENDER" "$ATLAS" "$BLANK" "$SUPERVISOR" "$SBIN/mm-ipod" 2>&1 \
+    ls -l "$RGD_JAR" "$RGD_SO" "$TEL_SO" "$RENDER" "$KDK_SO" "$ATLAS" "$BLANK" "$SUPERVISOR" "$SBIN/mm-ipod" 2>&1 \
         | while IFS= read -r l; do say "$l"; done
 fi
 if [ "$ALTSCREEN" != "0" ]; then
