@@ -967,7 +967,8 @@ else
     if [ -f "$ALT_ON" ] || [ -f "$ALT_RENDER" ] || [ -d "$ALT_SHADER_DIR" ]; then
         say ""
         say "--- CarPlay map in the cluster: removing an earlier install ---"
-        rm -f "$ALT_ON" "$ALT_SUP" "$ALT_RENDER" "$ALT_FORCE" /mnt/app/altscreen_cluster_off /mnt/app/altscreen_url_small
+        rm -f "$ALT_ON" "$ALT_SUP" "$ALT_RENDER" "$ALT_FORCE" /mnt/app/altscreen_cluster_off /mnt/app/altscreen_url_small \
+            /mnt/app/altscreen_size /mnt/app/altscreen_areas
         if [ -d "$ALT_SHADER_DIR" ]; then
             rm -f "$ALT_SHADER_DIR"/*.bin 2>/dev/null
             rm -r "$ALT_SHADER_DIR" 2>/dev/null
