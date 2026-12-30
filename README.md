@@ -147,6 +147,10 @@ unknown jars.
 
 The first install sets these defaults; later installs keep what was chosen in the car.
 
+**Map scale** sets how much map the iPhone draws into the cockpit: *Standard*, *Medium*
+or *Compact*. With the smaller scales more map fits, and roads, texts and cards get
+smaller (80 % and 75 %). It applies when the iPhone connects again.
+
 **Infotainment view** and **Sport and Classic views** set what the iPhone draws in the
 cockpit map, each view on its own, so the big map and the small one can look completely
 different (for example: big map without a card but with the arrival time, small map with
@@ -166,10 +170,12 @@ the card on top):
   don't fit in the small map when this (the phone's) arrival time is ticked there.
 
 The views write `/mnt/app/altscreen_url` (Infotainment) and `/mnt/app/altscreen_url_small`
-(Sport and Classic), and the Sport and Classic arrival time writes `/mnt/app/altscreen_areas`.
-Options a file already holds by hand are shown and kept; an areas file written by hand is
-left alone. **If a change doesn't show** while a route runs, restart the route in the
-navigation app: the app keeps the cockpit layout of a running route, also across a replug.
+(Sport and Classic). The map scale writes `/mnt/app/altscreen_size`; it and the Sport and
+Classic arrival time both write `/mnt/app/altscreen_areas`. Options a file already holds by
+hand are shown and kept; an areas file written by hand is left alone, and then only the
+*Standard* scale can be chosen. **If a change doesn't show** while a route runs, restart the
+route in the navigation app: the app keeps the cockpit layout of a running route, also
+across a replug.
 
 The menu follows the MMI's language: English, and Ukrainian when the
 [Ukrainian localization package](https://github.com/yety-ua/mhi2-ukrainian-localization)

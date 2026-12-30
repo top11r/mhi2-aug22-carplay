@@ -51,5 +51,9 @@
   "console_key_nav_off": "NAV opens CarPlay map",
   "console_key_media_off": "MEDIA opens the playing app",
   "console_key_tel_off": "TEL opens CarPlay phone",
-  "console_key_radio_off": "RADIO opens Now Playing"
+  "console_key_radio_off": "RADIO opens Now Playing",
+  "altscreen_size": "Map scale",
+  "altscreen_size.default": "Standard",
+  "altscreen_size.1792 568 320 101": "Medium",
+  "altscreen_size.1920 608 320 101": "Compact"
 }
