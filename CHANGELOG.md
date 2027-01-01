@@ -4,6 +4,19 @@ Each release is on the [Releases](https://github.com/top11r/mhi2-aug22-carplay/r
 page, with a ready-made SD card archive. The history of the project this build is based
 on is in [chefranov's changelog](https://github.com/chefranov/mhi2-au37x-carplay/blob/main/CHANGELOG.md).
 
+## k3346-v1.9.0 — unreleased
+
+**Map scale: more map in the cockpit.** *CarPlay settings › Virtual cockpit map › Map
+scale* offers *Standard*, *Medium* and *Compact*. The iPhone draws a larger picture and the
+MMI shrinks it, so more map fits, and roads, texts and cards get smaller. Based on
+k3346-v1.8.1; tested on a K3346 car.
+
+- **Compact is the default**, also after an update from an older version. *Standard* is the
+  map as before; your choice is kept by later installs.
+- **Applies when the iPhone connects again.**
+- The idea is [luka-dev's](https://github.com/luka-dev/mib2q-carplay-rgi) Cluster Scale;
+  the sizes here (1792x568 and 1920x608) fit this unit's 1440x456 map.
+
 ## k3346-v1.8.1 — 2027-01-01
 
 **Sport layout: the cockpit's straight arrow no longer covers CarPlay's maneuver.** After

@@ -35,12 +35,34 @@ public final class Settings {
     public static final String URL_FILE = "altscreen_url";
     public static final String URL_SMALL_FILE = "altscreen_url_small";
     public static final String URL_PATH = "maps:/car/instrumentcluster";
-    /* libcarplay_hook.so's view areas (x y w h, safe x y w h; read at connect): with the arrival time in
-     * Sport and Classic their safe areas sit higher, so it clears Audi's street name (car, 2026-12-04). */
+    /* Map scale (add-cockpit-map-scale): the picture libcarplay_hook.so asks the phone for (w h, mm w h;
+     * absent = 1440 540 320 120, whose lower 84 rows are cut); altscreen_render shrinks it to 1440x456. */
+    public static final String SIZE_FILE = "altscreen_size";
+    public static final String[] SIZES = {null, "1792 568 320 101", "1920 608 320 101"};
+    private static final int[] WIDTHS = {1440, 1792, 1920};
+    private static final int[] HEIGHTS = {540, 568, 608};
+    /* libcarplay_hook.so's view areas (x y w h, safe x y w h; read at connect), see areas(). */
     public static final String AREAS_FILE = "altscreen_areas";
-    public static final String SMALL_ETA_AREAS = "0 0 1440 540 360 100 720 280\n"
-        + "0 0 1440 540 110 90 380 305\n"
-        + "0 0 1440 540 520 90 400 305\n";
+    /* The areas file for a scale (index in SIZES); null = no file, the hook's own areas. With the arrival
+     * time in Sport and Classic their safe areas sit higher, so it clears Audi's street name (car, 2026-12-04). */
+    public static String areas(int scale, boolean smallEta) {
+        if (scale == 0 && !smallEta) {
+            return null;
+        }
+        int y = smallEta ? 90 : 100, h = smallEta ? 305 : 320;
+        int[][] safe = {{360, 100, 720, 280}, {110, y, 380, h}, {520, y, 400, h}};
+        /* 2 columns short of a scaled picture: altscreen_render crops, not scales, if they are equal */
+        String view = "0 0 " + (WIDTHS[scale] - (scale == 0 ? 0 : 2)) + " " + HEIGHTS[scale];
+        String text = "";
+        for (int v = 0; v < safe.length; v++) {
+            text += view;
+            for (int i = 0; i < 4; i++) {
+                text += " " + (scale == 0 ? safe[v][i] : safe[v][i] * WIDTHS[scale] / WIDTHS[0] & ~1);
+            }
+            text += "\n";
+        }
+        return text;
+    }
     /* Sport and Classic always get the turn card on top: iOS keeps the last side of a session unless
      * one is sent (add-cockpit-turn-card-position D3). A new small file starts with it. */
     public static final String SMALL_LAYOUT = "maneuverLayout=topAligned";
@@ -91,8 +113,8 @@ public final class Settings {
             new String[] {null, "topAligned", "leftAligned", "rightAligned"}),
         /* touch_cursor.jar's TouchSettings reads both at most every 250 ms: no note (add-touch-cursor).
          * Touchpad Mode: the marker touchpad_dpad, any content = D-pad. Cursor Speed: absent = Normal. */
-        new Settings("touchpad_dpad", new String[] {null, "dpad"}, SCREEN_CONTROLS, TOUCH_JAR),
-        new Settings("touchpad_cursor_speed", new String[] {"very_slow", "slow", null, "fast"}, SCREEN_CONTROLS, TOUCH_JAR),
+        new Settings("touchpad_dpad", new String[] {null, "dpad"}, LIVE, SCREEN_CONTROLS, TOUCH_JAR),
+        new Settings("touchpad_cursor_speed", new String[] {"very_slow", "slow", null, "fast"}, LIVE, SCREEN_CONTROLS, TOUCH_JAR),
         /* console_keys.jar's ConsoleKeys reads them at every key tap (add-console-keys): NAV/MAP, MEDIA and
          * TEL open CarPlay, RADIO Now Playing, unless their marker exists. install.sh writes
          * console_key_radio_off with the first console_keys.jar: RADIO stays the radio until ticked. */
@@ -100,6 +122,7 @@ public final class Settings {
         new Settings("console_key_media_off", false, LIVE, SCREEN_CONSOLE_KEYS, null),
         new Settings("console_key_tel_off", false, LIVE, SCREEN_CONSOLE_KEYS, null),
         new Settings("console_key_radio_off", false, LIVE, SCREEN_CONSOLE_KEYS, null),
+        new Settings(SIZE_FILE, SIZES, NEXT_PLUG, SCREEN_COCKPIT_MAP, null),
     };
 
     /* Flag file name in /mnt/app. */
@@ -146,12 +169,12 @@ public final class Settings {
         this.values = values;
     }
 
-    /* A file-choice row: the file in /mnt/app holds the value, which takes effect at once. With a
-     * single non-null value it is a marker: any present file means that choice. */
-    private Settings(String flag, String[] values, int screen, String requires) {
+    /* A file-choice row: the file in /mnt/app holds the value. With a single non-null value it is a
+     * marker: any present file means that choice. */
+    private Settings(String flag, String[] values, int effect, int screen, String requires) {
         this.flag = flag;
         this.presentMeansTicked = true;
-        this.effect = LIVE;
+        this.effect = effect;
         this.screen = screen;
         this.requires = requires;
         this.file = flag;

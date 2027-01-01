@@ -182,6 +182,10 @@ public final class FlagStore {
 
     /* The file-choice write, remounting /mnt/app once if needed. */
     static void writeFileChoice(File dir, String file, String value) {
+        if (Settings.SIZE_FILE.equals(file) && value != null && !ourAreas(text(dir, Settings.AREAS_FILE))) {
+            Log.log("flags: " + Settings.AREAS_FILE + " is hand-written, " + file + " not changed");
+            return;
+        }
         if (changeFileChoice(dir, file, value)) {
             return;
         }
@@ -200,8 +204,13 @@ public final class FlagStore {
 
     private static boolean changeFileChoice(File dir, String file, String value) {
         String now = text(dir, file);
+        boolean size = Settings.SIZE_FILE.equals(file);
         if (value == null) {
-            return now == null || new File(dir, file).delete();
+            return (now == null || new File(dir, file).delete()) && (!size || areasInStep(dir));
+        }
+        /* a larger picture never without its areas: those first */
+        if (size && !areasInStep(dir, indexOf(Settings.SIZES, value))) {
+            return false;
         }
         return now != null && value.equals(now.trim()) || writeText(dir, file, value + "\n");
     }
@@ -285,15 +294,37 @@ public final class FlagStore {
         }
     }
 
-    /* Sport and Classic with the arrival time: their safe areas higher (Settings.SMALL_ETA_AREAS); without
-     * it the file goes. A file with other text is hand-written and stays. false if it cannot be written. */
     private static boolean areasInStep(File dir) {
+        return areasInStep(dir, fileChoice(dir, Settings.SIZE_FILE, Settings.SIZES));
+    }
+
+    /* The view areas for this map scale and the Sport and Classic arrival time (Settings.areas). A file with
+     * other text is hand-written and stays. false if it cannot be written. */
+    private static boolean areasInStep(File dir, int scale) {
         String text = text(dir, Settings.AREAS_FILE);
-        boolean ours = Settings.SMALL_ETA_AREAS.equals(text);
-        if (paramSet(dir, Settings.URL_SMALL_FILE, "showETA")) {
-            return ours || text != null || writeText(dir, Settings.AREAS_FILE, Settings.SMALL_ETA_AREAS);
+        String wanted = Settings.areas(scale, paramSet(dir, Settings.URL_SMALL_FILE, "showETA"));
+        if (!ourAreas(text) || (wanted == null ? text == null : wanted.equals(text))) {
+            return true;
         }
-        return !ours || new File(dir, Settings.AREAS_FILE).delete();
+        return wanted == null ? new File(dir, Settings.AREAS_FILE).delete() : writeText(dir, Settings.AREAS_FILE, wanted);
+    }
+
+    /* Absent, or a text this menu writes. */
+    private static boolean ourAreas(String text) {
+        boolean ours = text == null;
+        for (int scale = 0; scale < Settings.SIZES.length; scale++) {
+            ours |= text != null && (text.equals(Settings.areas(scale, false)) || text.equals(Settings.areas(scale, true)));
+        }
+        return ours;
+    }
+
+    private static int indexOf(String[] values, String value) {
+        for (int i = 0; i < values.length; i++) {
+            if (value.equals(values[i])) {
+                return i;
+            }
+        }
+        return 0;
     }
 
     /* The key's value, lowercased as iOS reads it; "" for a key without "="; null if absent. */

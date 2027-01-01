@@ -100,7 +100,7 @@ public class HostCheck {
             }
         }
         check(("2:altscreen_cluster_off 2:altscreen_force 3:altscreen_url 3:altscreen_speed_limit 3:altscreen_compass "
-            + "4:altscreen_small_eta 4:altscreen_small_speed_limit 4:altscreen_small_compass 3:altscreen_display 4:altscreen_small_display 3:altscreen_turn_card ").equals(order),
+            + "4:altscreen_small_eta 4:altscreen_small_speed_limit 4:altscreen_small_compass 3:altscreen_display 4:altscreen_small_display 3:altscreen_turn_card 2:altscreen_size ").equals(order),
             "cockpit map rows: " + order);
         check(Settings.PARENT[Settings.SCREEN_MAP_BIG] == Settings.SCREEN_COCKPIT_MAP
             && Settings.PARENT[Settings.SCREEN_MAP_SMALL] == Settings.SCREEN_COCKPIT_MAP, "view submenus on the cockpit map screen");
@@ -371,9 +371,9 @@ public class HostCheck {
         set(st, eta, true);
         check(!areas.exists(), "big view arrival time: no areas file");
         set(st, smallEta, true);
-        check(Settings.SMALL_ETA_AREAS.equals(read(areas)), "small arrival time: areas written: " + read(areas));
+        check(Settings.areas(0, true).equals(read(areas)), "small arrival time: areas written: " + read(areas));
         set(st, eta, false);
-        check(Settings.SMALL_ETA_AREAS.equals(read(areas)), "big view off: small areas kept");
+        check(Settings.areas(0, true).equals(read(areas)), "big view off: small areas kept");
         set(st, smallEta, false);
         check(!areas.exists(), "small arrival time off: areas file gone");
         writeFile(areas, "0 0 1440 540 1 2 3 4\n");
@@ -381,8 +381,82 @@ public class HostCheck {
         set(st, smallEta, false);
         check("0 0 1440 540 1 2 3 4\n".equals(read(areas)), "hand-written areas kept");
         areas.delete();
+        mapScale(st, smallEta, areas);
         new File(areas.getParentFile(), Settings.URL_FILE).delete();
         new File(areas.getParentFile(), Settings.URL_SMALL_FILE).delete();
+    }
+
+    /* Map scale and the small arrival time share the areas file, in either order (add-cockpit-map-scale). */
+    private static void mapScale(Object[] st, Settings smallEta, File areas) throws Exception {
+        Settings scale = null;
+        for (int i = 0; i < Settings.ALL.length; i++) {
+            if (Settings.ALL[i].flag.equals(Settings.SIZE_FILE)) scale = Settings.ALL[i];
+        }
+        check(scale != null && scale.effect == Settings.NEXT_PLUG && scale.key == null, "map scale: a file choice, next plug");
+        String compact = "0 0 1918 608 480 132 960 372\n0 0 1918 608 146 132 506 426\n0 0 1918 608 692 132 532 426\n";
+        check(compact.equals(Settings.areas(2, false)), "compact areas: " + Settings.areas(2, false));
+        check(Settings.areas(0, false) == null, "standard without the arrival time: the hook's own areas");
+        String install = read(new File("../../install.sh"));
+        check(install.indexOf("COMPACT_AREAS=\"" + compact.trim() + "\"") > 0
+            && install.indexOf("COMPACT_ETA_AREAS=\"" + Settings.areas(2, true).trim() + "\"") > 0
+            && install.indexOf("\nETA_AREAS=\"" + Settings.areas(0, true).trim() + "\"") > 0
+            && install.indexOf("echo \"" + Settings.SIZES[2] + "\"") > 0, "install.sh's default scale is this menu's Compact");
+        Method choice = Class.forName("com.mhi2.settings.store.FlagStore").getDeclaredMethod("choice", new Class[] {File.class, String.class, String.class, String[].class});
+        Method write = Class.forName("com.mhi2.settings.store.FlagStore").getDeclaredMethod("writeFileChoice", new Class[] {File.class, String.class, String.class});
+        choice.setAccessible(true);
+        write.setAccessible(true);
+        File dir = areas.getParentFile(), size = new File(dir, Settings.SIZE_FILE);
+        check(pickOf(choice, dir, scale) == 0 && !size.exists(), "map scale: no file is standard");
+        for (int to = 0; to < 3; to++) {
+            for (int from = 0; from < 3; from++) {
+                for (int eta = 0; eta < 2; eta++) {
+                    for (int etaFirst = 0; etaFirst < 2; etaFirst++) {
+                        write.invoke(null, new Object[] {dir, scale.file, scale.values[from]});
+                        set(st, smallEta, eta == 0);
+                        if (etaFirst == 1) set(st, smallEta, eta == 1);
+                        write.invoke(null, new Object[] {dir, scale.file, scale.values[to]});
+                        if (etaFirst == 0) set(st, smallEta, eta == 1);
+                        String areasNow = areas.exists() ? read(areas) : null, sizeNow = size.exists() ? read(size).trim() : null;
+                        String wanted = Settings.areas(to, eta == 1);
+                        check((wanted == null ? areasNow == null : wanted.equals(areasNow))
+                            && (scale.values[to] == null ? sizeNow == null : scale.values[to].equals(sizeNow)) && pickOf(choice, dir, scale) == to,
+                            "scale " + from + " to " + to + ", arrival time " + eta + ": size " + sizeNow + ", areas " + areasNow);
+                    }
+                }
+                /* every safe area lies in its view, every view in the picture */
+                String text = Settings.areas(to, from == 1);
+                java.util.Scanner in = new java.util.Scanner(text == null ? "" : text);
+                while (in.hasNextInt()) {
+                    int[] a = new int[8];
+                    for (int i = 0; i < 8; i++) a[i] = in.nextInt();
+                    int rows = to == 0 ? 456 : a[3];
+                    check(a[4] + a[6] <= a[2] && a[5] + a[7] <= rows && a[3] <= (to == 0 ? 540 : Integer.parseInt(scale.values[to].split(" ")[1])),
+                        "scale " + to + ": safe area on the visible map");
+                }
+            }
+        }
+        set(st, smallEta, true);
+        write.invoke(null, new Object[] {dir, scale.file, null});
+        String shipped = "0 0 1440 540 360 100 720 280\n0 0 1440 540 110 90 380 305\n0 0 1440 540 520 90 400 305\n";
+        check(shipped.equals(read(areas)), "standard with the arrival time: the areas as in k3346-v1.8.0");
+        write.invoke(null, new Object[] {dir, scale.file, scale.values[1]});
+        check(Settings.areas(1, true).equals(read(areas)), "an installed car's areas are taken over");
+        write.invoke(null, new Object[] {dir, scale.file, null});
+        writeFile(areas, "0 0 1440 540 1 2 3 4\n");
+        write.invoke(null, new Object[] {dir, scale.file, scale.values[2]});
+        check(!size.exists() && "0 0 1440 540 1 2 3 4\n".equals(read(areas)), "hand-written areas: compact refused, both files as they were");
+        areas.delete();
+        set(st, smallEta, false);
+        dir.setWritable(false);
+        write.invoke(null, new Object[] {dir, scale.file, scale.values[2]});
+        dir.setWritable(true);
+        check(!size.exists() && !areas.exists(), "read-only: neither file");
+        Method text = TerminalModeIds.class.getDeclaredMethod("text", new Class[] {int.class});
+        text.setAccessible(true);
+        int row = java.util.Arrays.asList(Settings.ALL).indexOf(scale);
+        for (int c = 0; c < 3; c++) {
+            check(text.invoke(null, new Object[] {new Integer(TerminalModeIds.FIRST_TEXT_CHOICE + TerminalModeIds.CHOICES * row + c)}) != null, "map scale choice " + c + " has a text");
+        }
     }
 
     private static void set(Object[] rows, Settings s, boolean on) throws Exception {
