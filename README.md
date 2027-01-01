@@ -29,7 +29,8 @@ what was tested on that firmware.
 - **CarPlay map in the Virtual Cockpit** (above): the phone's navigation map (Apple
   Maps, Google Maps, Waze) in place of the stock one, about 30 fps, decoded by the head
   unit's video hardware. Zoom with the left steering-wheel roller; a long press swaps
-  back to the stock map.
+  back to the stock map. With Apple Maps, one screen can show the route in detail and the
+  other the overview, or both the same view.
 - **Phone tab in the Virtual Cockpit**: CarPlay calls on the cockpit's phone tab.
   Answer, decline, hang up, hold and resume, and mute from the cockpit, or answer and
   hang up with the steering-wheel **Tel** key. Missed calls, signal, and the iPhone's
@@ -140,7 +141,7 @@ unknown jars.
 | Route guidance › End MMI route when CarPlay navigates | on | next phone plug |
 | Virtual cockpit map › CarPlay map in virtual cockpit | on | within 1 s (also the roller long press) |
 | Virtual cockpit map › Offer map to wireless adapters | off | next phone plug |
-| Virtual cockpit map › Apple Maps view: *Extend* (one screen detailed, the other the route overview) or *Mirror* (the cockpit draws its own map, in the view chosen on the main screen) | extend | next phone plug |
+| Virtual cockpit map › Apple Maps view (see below) | Extend | next phone plug |
 | Virtual cockpit map › Infotainment view › Display, Turn card position, Arrival time, Compass, Speed limit sign (see below) | map and turn card, automatic, off | next view change or phone plug |
 | Virtual cockpit map › Sport and Classic views › Display, Arrival time, Compass, Speed limit sign (see below) | map and turn card, off | next view change or phone plug |
 | Virtual cockpit map › Map scale (see below) | Compact | next phone plug |
@@ -153,6 +154,12 @@ The first update to a version with *Map scale* also sets it to *Compact*, once.
 **Map scale** sets how much map the iPhone draws into the cockpit: *Standard*, *Medium*
 or *Compact* (the default). With the smaller scales more map fits, and roads, texts and cards get
 smaller (80 % and 75 %). It applies when the iPhone connects again.
+
+**Apple Maps view**: with *Extend* (the default) one screen shows the detailed view and the other
+the route overview; change the view on the main screen and the two swap. With *Mirror* the
+cockpit follows the view chosen on the main screen, still with its own map and layout. It
+applies when the iPhone connects again. If an iPhone does not connect with *Extend*, unplug it
+and choose *Mirror* in MENU → Audi smartphone interface. Not tried with wireless adapters.
 
 **Infotainment view** and **Sport and Classic views** set what the iPhone draws in the
 cockpit map, each view on its own, so the big map and the small one can look completely

@@ -4,17 +4,31 @@ Each release is on the [Releases](https://github.com/top11r/mhi2-aug22-carplay/r
 page, with a ready-made SD card archive. The history of the project this build is based
 on is in [chefranov's changelog](https://github.com/chefranov/mhi2-au37x-carplay/blob/main/CHANGELOG.md).
 
-## k3346-v1.9.2 — unreleased
+## k3346-v1.9.2 — 2027-01-01
 
-- **Apple Maps view: Extend or Mirror.** With *Extend*, the new default, Apple Maps shows the
-  detailed view on one screen and the route overview on the other. *Mirror*, in *CarPlay
-  settings › Virtual cockpit map*, brings back the view until now: the cockpit map follows the
-  main screen's view. Applies when the iPhone connects again. After
-  [luka-dev's](https://github.com/luka-dev/mib2q-carplay-rgi/issues/148) Complementary /
-  Synchronized setting. Tried on a K3346 A4 with an iPhone on a cable; not yet with wireless
-  adapters.
+**Apple Maps view: two different maps, or the same one.** With *Extend*, the new default,
+Apple Maps shows the detailed view on one screen and the route overview on the other;
+change the view on the main screen and the two swap. *Mirror* is the view until now: the
+cockpit map follows the main screen. Tested on a K3346 car with an iPhone on a cable, not
+yet with wireless adapters.
 
-## k3346-v1.9.1 — unreleased
+- **The view changes with this update.** To keep the old one, choose *Mirror* in *CarPlay
+  settings › Virtual cockpit map › Apple Maps view*. It applies when the iPhone connects
+  again.
+- **If an iPhone does not connect with *Extend***, choose *Mirror* in MENU → Audi smartphone
+  interface → Switch to CarPlay settings, with the phone unplugged.
+- After [luka-dev's](https://github.com/luka-dev/mib2q-carplay-rgi/issues/148) Complementary /
+  Synchronized setting.
+
+**Also new since k3346-v1.8.0**, as the versions in between were not released on their own:
+
+- **Map scale:** more map in the cockpit, *Compact* by default (k3346-v1.9.0 below).
+- **Q7, TT and R8:** no strip of map along the edges of the maneuver tile; not yet tried on
+  those cars (k3346-v1.9.1 below).
+- **Sport layout:** the cockpit's straight arrow no longer covers CarPlay's maneuver
+  (k3346-v1.8.1 below).
+
+## k3346-v1.9.1 — 2027-01-01, released with k3346-v1.9.2
 
 **Q7, TT and R8: no strip of map along the edges of the maneuver tile.** The tile was
 placed where an A4 has it, on every car; it now goes where Audi's own layout puts it on
@@ -25,7 +39,7 @@ tested on a K3346 A4, where nothing changes; not yet tried on a Q7, TT or R8.
 - Reported by Sheva095 on a Q7
   ([#39](https://github.com/top11r/mhi2-aug22-carplay/issues/39)).
 
-## k3346-v1.9.0 — unreleased
+## k3346-v1.9.0 — 2027-01-01, released with k3346-v1.9.2
 
 **Map scale: more map in the cockpit.** *CarPlay settings › Virtual cockpit map › Map
 scale* offers *Standard*, *Medium* and *Compact*. The iPhone draws a larger picture and the
@@ -38,7 +52,7 @@ k3346-v1.8.1; tested on a K3346 car.
 - The idea is [luka-dev's](https://github.com/luka-dev/mib2q-carplay-rgi) Cluster Scale;
   the sizes here (1792x568 and 1920x608) fit this unit's 1440x456 map.
 
-## k3346-v1.8.1 — 2027-01-01
+## k3346-v1.8.1 — 2027-01-01, released with k3346-v1.9.2
 
 **Sport layout: the cockpit's straight arrow no longer covers CarPlay's maneuver.** After
 the car's own navigation had run, the small view could show a fixed straight arrow for
