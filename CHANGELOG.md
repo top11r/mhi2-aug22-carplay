@@ -4,6 +4,17 @@ Each release is on the [Releases](https://github.com/top11r/mhi2-aug22-carplay/r
 page, with a ready-made SD card archive. The history of the project this build is based
 on is in [chefranov's changelog](https://github.com/chefranov/mhi2-au37x-carplay/blob/main/CHANGELOG.md).
 
+## k3346-v1.9.1 — unreleased
+
+**Q7, TT and R8: no strip of map along the edges of the maneuver tile.** The tile was
+placed where an A4 has it, on every car; it now goes where Audi's own layout puts it on
+this car, with CarPlay's route guidance and with Audi's navigation. Based on k3346-v1.9.0;
+tested on a K3346 A4, where nothing changes; not yet tried on a Q7, TT or R8.
+
+- No change on the A3, A4, A5, Q2 and Q5.
+- Reported by Sheva095 on a Q7
+  ([#39](https://github.com/top11r/mhi2-aug22-carplay/issues/39)).
+
 ## k3346-v1.9.0 — unreleased
 
 **Map scale: more map in the cockpit.** *CarPlay settings › Virtual cockpit map › Map
