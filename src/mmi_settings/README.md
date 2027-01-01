@@ -11,6 +11,10 @@ file holds exactly its text, written together in one remount, and on untick dele
 where they still hold the menu's text, so a file written by hand is never overwritten
 until the row is ticked.
 
+**Virtual cockpit map › Apple Maps view** (shown while `libmap_view.so` is installed) is the marker
+`altscreen_maps_view`: absent = Extend, present = Mirror. [`libmap_view.so`](../map_view)
+reads it when the iPhone connects.
+
 **Controls** (shown while `touch_cursor.jar` or `console_keys.jar` is installed, as the last
 row before "Restart CarPlay") holds, with `touch_cursor.jar`, two choice rows whose value is a whole file in `/mnt/app`:
 Touchpad Mode is the marker `touchpad_dpad` (present = D-pad, any content; absent =

@@ -75,6 +75,7 @@ public class HostCheck {
         notes();
         paramRows();
         touchpadRows();
+        mapsViewRow();
 
         System.out.println("host check: " + (failures == 0 ? "ok" : failures + " failed"));
         System.exit(failures == 0 ? 0 : 1);
@@ -100,7 +101,7 @@ public class HostCheck {
             }
         }
         check(("2:altscreen_cluster_off 2:altscreen_force 3:altscreen_url 3:altscreen_speed_limit 3:altscreen_compass "
-            + "4:altscreen_small_eta 4:altscreen_small_speed_limit 4:altscreen_small_compass 3:altscreen_display 4:altscreen_small_display 3:altscreen_turn_card 2:altscreen_size ").equals(order),
+            + "4:altscreen_small_eta 4:altscreen_small_speed_limit 4:altscreen_small_compass 3:altscreen_display 4:altscreen_small_display 3:altscreen_turn_card 2:altscreen_size 2:altscreen_maps_view ").equals(order),
             "cockpit map rows: " + order);
         check(Settings.PARENT[Settings.SCREEN_MAP_BIG] == Settings.SCREEN_COCKPIT_MAP
             && Settings.PARENT[Settings.SCREEN_MAP_SMALL] == Settings.SCREEN_COCKPIT_MAP, "view submenus on the cockpit map screen");
@@ -349,6 +350,37 @@ public class HostCheck {
             }
         }
         check(text.invoke(null, new Object[] {new Integer(TerminalModeIds.TEXT_SCREENS[Settings.SCREEN_CONTROLS])}) != null, "Controls has a title");
+    }
+
+    /* Apple Maps view: a marker choice on Virtual cockpit map, read at the next plug, Extend
+     * without its file, appended so no other id moved. */
+    private static void mapsViewRow() throws Exception {
+        int last = Settings.ALL.length - 1;
+        Settings view = Settings.ALL[last];
+        check(view.flag.equals("altscreen_maps_view") && view.flag.equals(view.file) && view.key == null, "maps view row is last, its own file");
+        check(view.screen == Settings.SCREEN_COCKPIT_MAP && view.effect == Settings.NEXT_PLUG
+            && Settings.MAP_VIEW_SO.equals(view.requires), "maps view: on Virtual cockpit map, next plug, only with libmap_view.so");
+        Class store = Class.forName("com.mhi2.settings.store.FlagStore");
+        Method choice = store.getDeclaredMethod("choice", new Class[] {File.class, String.class, String.class, String[].class});
+        Method write = store.getDeclaredMethod("writeFileChoice", new Class[] {File.class, String.class, String.class});
+        Method text = TerminalModeIds.class.getDeclaredMethod("text", new Class[] {int.class});
+        choice.setAccessible(true);
+        write.setAccessible(true);
+        text.setAccessible(true);
+        File dir = File.createTempFile("mapsview", "");
+        dir.delete();
+        dir.mkdir();
+        File file = new File(dir, view.file);
+        check(pickOf(choice, dir, view) == 0, "maps view default: Extend");
+        write.invoke(null, new Object[] {dir, view.file, view.values[1]});
+        check(file.exists() && pickOf(choice, dir, view) == 1, "Mirror: the file exists");
+        write.invoke(null, new Object[] {dir, view.file, view.values[0]});
+        check(!file.exists() && pickOf(choice, dir, view) == 0, "Extend: no file");
+        dir.delete();
+        for (int c = 0; c < view.values.length; c++) {
+            check(text.invoke(null, new Object[] {new Integer(TerminalModeIds.FIRST_TEXT_CHOICE + TerminalModeIds.CHOICES * last + c)}) != null,
+                "maps view choice " + c + " has a text");
+        }
     }
 
     private static int pickOf(Method choice, File dir, Settings s) throws Exception {

@@ -4,6 +4,16 @@ Each release is on the [Releases](https://github.com/top11r/mhi2-aug22-carplay/r
 page, with a ready-made SD card archive. The history of the project this build is based
 on is in [chefranov's changelog](https://github.com/chefranov/mhi2-au37x-carplay/blob/main/CHANGELOG.md).
 
+## k3346-v1.9.2 — unreleased
+
+- **Apple Maps view: Extend or Mirror.** With *Extend*, the new default, Apple Maps shows the
+  detailed view on one screen and the route overview on the other. *Mirror*, in *CarPlay
+  settings › Virtual cockpit map*, brings back the view until now: the cockpit map follows the
+  main screen's view. Applies when the iPhone connects again. After
+  [luka-dev's](https://github.com/luka-dev/mib2q-carplay-rgi/issues/148) Complementary /
+  Synchronized setting. Tried on a K3346 A4 with an iPhone on a cable; not yet with wireless
+  adapters.
+
 ## k3346-v1.9.1 — unreleased
 
 **Q7, TT and R8: no strip of map along the edges of the maneuver tile.** The tile was

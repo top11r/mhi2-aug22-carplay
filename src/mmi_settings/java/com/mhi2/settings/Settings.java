@@ -79,6 +79,9 @@ public final class Settings {
     public static final String TOUCH_JAR = "/mnt/app/eso/hmi/lsd/jars/touch_cursor.jar";
     public static final String KEYS_JAR = "/mnt/app/eso/hmi/lsd/jars/console_keys.jar";
 
+    /* Installed with the cockpit map: the Apple Maps view row is shown. */
+    public static final String MAP_VIEW_SO = "/mnt/app/eso/hmi/lib/libmap_view.so";
+
     public static final Settings[] ALL = {
         /* off: librgd_hook.so not loaded, no maneuvers and no CarPlay map in the cockpit; RgdSwitch caches it per HMI start */
         new Settings("rgd_disable", false, MMI_RESTART, SCREEN_MAIN, RGD_JAR),
@@ -123,6 +126,9 @@ public final class Settings {
         new Settings("console_key_tel_off", false, LIVE, SCREEN_CONSOLE_KEYS, null),
         new Settings("console_key_radio_off", false, LIVE, SCREEN_CONSOLE_KEYS, null),
         new Settings(SIZE_FILE, SIZES, NEXT_PLUG, SCREEN_COCKPIT_MAP, null),
+        /* libmap_view.so reads it when the phone connects: absent = Extend (one screen detailed, the
+         * other the overview), present = Mirror (the cockpit follows the main screen; luka-dev's Apple Maps View). */
+        new Settings("altscreen_maps_view", new String[] {null, "mirrored"}, NEXT_PLUG, SCREEN_COCKPIT_MAP, MAP_VIEW_SO),
     };
 
     /* Flag file name in /mnt/app. */

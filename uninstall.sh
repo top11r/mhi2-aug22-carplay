@@ -15,6 +15,7 @@ LIB_DIR=/mnt/app/eso/hmi/lib
 SO_DEST=$LIB_DIR/libcarplay_hook.so
 PINCH_SO=$LIB_DIR/libtouch_pinch.so
 MEDIA_SO=$LIB_DIR/libmedia_nav.so
+MAPVIEW_SO=$LIB_DIR/libmap_view.so
 CFG=/mnt/system/etc/eso/production/smartphone_integrator.json
 LOG=/tmp/carplay_uninstall.log
 
@@ -63,7 +64,10 @@ strip_cfg() {
     TMP=$CFG.strip
     : > "$TMP" || return 1
     while IFS= read -r line || [ -n "$line" ]; do
-        # The pinch library and libmedia_nav.so ride on our entry (":<lib>" after the hook): off first.
+        # The other preloaded libraries ride on our entry (":<lib>" after the hook): off first.
+        case "$line" in
+            *":$MAPVIEW_SO"*) line=${line%%":$MAPVIEW_SO"*}${line#*":$MAPVIEW_SO"} ;;
+        esac
         case "$line" in
             *":$MEDIA_SO"*) line=${line%%":$MEDIA_SO"*}${line#*":$MEDIA_SO"} ;;
         esac
@@ -203,7 +207,7 @@ rm -f /mnt/app/touchpad_dpad /mnt/app/touchpad_cursor_speed /mnt/app/console_key
 
 # The CarPlay map in the cluster: its renderer, supervisor, shaders, its on
 # switch and the steering-wheel choice.
-for f in "$LIB_DIR/altscreen_render" "$LIB_DIR/altscreen_sup.sh"; do
+for f in "$LIB_DIR/altscreen_render" "$LIB_DIR/altscreen_sup.sh" "$MAPVIEW_SO"; do
     [ -f "$f" ] && { rm -f "$f" && say "removed: $f" || say "!! could not remove $f"; }
 done
 if [ -d "$LIB_DIR/altscreen_shaders" ]; then
@@ -214,7 +218,7 @@ fi
 rm -f /mnt/app/altscreen_inject /mnt/app/altscreen_force /mnt/app/altscreen_cluster_off \
       /mnt/app/altscreen_render.log /mnt/app/altscreen_probe.log \
       /mnt/app/altscreen_sw /mnt/app/altscreen_url /mnt/app/altscreen_url_small \
-      /mnt/app/altscreen_areas /mnt/app/altscreen_size /mnt/app/altscreen_toggle_key 2>/dev/null
+      /mnt/app/altscreen_areas /mnt/app/altscreen_size /mnt/app/altscreen_maps_view /mnt/app/altscreen_toggle_key 2>/dev/null
 
 say ""
 say "--- removing files ---"

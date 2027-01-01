@@ -140,6 +140,7 @@ unknown jars.
 | Route guidance › End MMI route when CarPlay navigates | on | next phone plug |
 | Virtual cockpit map › CarPlay map in virtual cockpit | on | within 1 s (also the roller long press) |
 | Virtual cockpit map › Offer map to wireless adapters | off | next phone plug |
+| Virtual cockpit map › Apple Maps view: *Extend* (one screen detailed, the other the route overview) or *Mirror* (the cockpit draws its own map, in the view chosen on the main screen) | extend | next phone plug |
 | Virtual cockpit map › Infotainment view › Display, Turn card position, Arrival time, Compass, Speed limit sign (see below) | map and turn card, automatic, off | next view change or phone plug |
 | Virtual cockpit map › Sport and Classic views › Display, Arrival time, Compass, Speed limit sign (see below) | map and turn card, off | next view change or phone plug |
 | Virtual cockpit map › Map scale (see below) | Compact | next phone plug |
@@ -245,6 +246,10 @@ then restart the MMI.
 - **`altscreen_render`** (the cluster-map renderer): decodes a frame as soon as one is
   waiting instead of only when five are buffered (it can catch up after bursts), and
   passes the hardware decoder timestamp 0, so it no longer drops frames it considers late.
+- **Apple Maps view** ([`src/map_view`](src/map_view)): luka-dev's Complementary / Synchronized
+  setting, here *Extend* / *Mirror*. `libmap_view.so`, preloaded into dio_manager, describes
+  the cockpit to the iPhone as an instrument cluster, and changes nothing when *Mirror* is
+  chosen.
 - **No compiled shaders**: the K3346 GPU driver (17.37) compiles the renderers' built-in
   GLSL with its own run-time compiler, so no shader files are shipped or installed, and
   ones an earlier install left are removed.
@@ -317,6 +322,10 @@ below, which is under GPL-3.0-or-later:
   Sport layout), luka-dev's GPL-3.0-or-later fix ported by top11r (see
   [`src/kdk_strip/LICENSE`](src/kdk_strip/LICENSE)). Built with `src/kdk_strip/build.sh` in a
   QNX 6.5 toolchain container.
+- [`src/map_view`](src/map_view) (`bin/libmap_view.so`, the Apple Maps view setting), after
+  luka-dev's GPL-3.0-or-later code, by top11r (see
+  [`src/map_view/LICENSE`](src/map_view/LICENSE)). Built with `src/map_view/build.sh` on a
+  Mac, in a QNX 6.5 toolchain container.
 - [`src/pdc_hook`](src/pdc_hook) (`bin/pdc_hook.jar`, the parking-sensor popup beside
   CarPlay), luka-dev's GPL-3.0-or-later code ported by top11r (see
   [`src/pdc_hook/LICENSE`](src/pdc_hook/LICENSE)); its replacements of stock HMI
