@@ -243,6 +243,9 @@ then restart the MMI.
 - **The car's own route is cancelled** when CarPlay route guidance starts
   (`rgd_cancel_native`, the *End MMI route when CarPlay navigates* setting).
 - **CarPlay settings menu** ([`src/mmi_settings`](src/mmi_settings)): ours.
+- **No stray straight arrow in the Sport layout** ([`src/kdk_strip`](src/kdk_strip)):
+  `libkdk_strip.so`, preloaded into `maneuver_render`, and one line in
+  `displaymanager.json` switch off the arrow the car's own navigation can leave on.
 - **Parking sensors beside CarPlay** ([`src/pdc_hook`](src/pdc_hook)): luka-dev's guard
   for MHI2Q, ported to the K3346 HMI; replaces seven stock HMI classes, checked on K3346
   and K3347.
@@ -301,6 +304,10 @@ below, which is under GPL-3.0-or-later:
 - [`src/media_nav`](src/media_nav) (`bin/libmedia_nav.so`, MEDIA opens the playing app),
   luka-dev's GPL-3.0-or-later app table ported by top11r (see
   [`src/media_nav/LICENSE`](src/media_nav/LICENSE)). Built with `src/media_nav/build.sh` in a
+  QNX 6.5 toolchain container.
+- [`src/kdk_strip`](src/kdk_strip) (`bin/libkdk_strip.so`, no stray straight arrow in the
+  Sport layout), luka-dev's GPL-3.0-or-later fix ported by top11r (see
+  [`src/kdk_strip/LICENSE`](src/kdk_strip/LICENSE)). Built with `src/kdk_strip/build.sh` in a
   QNX 6.5 toolchain container.
 - [`src/pdc_hook`](src/pdc_hook) (`bin/pdc_hook.jar`, the parking-sensor popup beside
   CarPlay), luka-dev's GPL-3.0-or-later code ported by top11r (see

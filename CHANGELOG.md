@@ -4,6 +4,16 @@ Each release is on the [Releases](https://github.com/top11r/mhi2-aug22-carplay/r
 page, with a ready-made SD card archive. The history of the project this build is based
 on is in [chefranov's changelog](https://github.com/chefranov/mhi2-au37x-carplay/blob/main/CHANGELOG.md).
 
+## k3346-v1.8.1 — 2027-01-01
+
+**Sport layout: the cockpit's straight arrow no longer covers CarPlay's maneuver.** After
+the car's own navigation had run, the small view could show a fixed straight arrow for
+the whole CarPlay route. Based on k3346-v1.8.0; tested on a K3346 car.
+
+- Found by [luka-dev](https://github.com/luka-dev/mib2q-carplay-rgi/issues/165). On K3346
+  the fix takes a small library, `libkdk_strip.so`, and one line in
+  `displaymanager.json`, which uninstall takes out again. It comes with route guidance.
+
 ## k3346-v1.8.0 — 2026-12-07
 
 **The console keys open CarPlay.** While CarPlay is connected, a tap on NAV/MAP opens the
