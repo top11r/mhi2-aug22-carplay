@@ -142,13 +142,15 @@ unknown jars.
 | Virtual cockpit map › Offer map to wireless adapters | off | next phone plug |
 | Virtual cockpit map › Infotainment view › Display, Turn card position, Arrival time, Compass, Speed limit sign (see below) | map and turn card, automatic, off | next view change or phone plug |
 | Virtual cockpit map › Sport and Classic views › Display, Arrival time, Compass, Speed limit sign (see below) | map and turn card, off | next view change or phone plug |
+| Virtual cockpit map › Map scale (see below) | Compact | next phone plug |
 | Phone tab in virtual cockpit (off: the stock phone tab during CarPlay) | on | next phone plug |
 | Restart CarPlay | – | restarts the CarPlay services; plug the iPhone in again |
 
 The first install sets these defaults; later installs keep what was chosen in the car.
+The first update to a version with *Map scale* also sets it to *Compact*, once.
 
 **Map scale** sets how much map the iPhone draws into the cockpit: *Standard*, *Medium*
-or *Compact*. With the smaller scales more map fits, and roads, texts and cards get
+or *Compact* (the default). With the smaller scales more map fits, and roads, texts and cards get
 smaller (80 % and 75 %). It applies when the iPhone connects again.
 
 **Infotainment view** and **Sport and Classic views** set what the iPhone draws in the

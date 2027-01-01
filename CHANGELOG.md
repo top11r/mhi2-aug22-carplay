@@ -11,7 +11,9 @@ scale* offers *Standard*, *Medium* and *Compact*. The iPhone draws a larger pict
 MMI shrinks it, so more map fits, and roads, texts and cards get smaller. Based on
 k3346-v1.8.1; tested on a K3346 car.
 
-- **Applies when the iPhone connects again.** *Standard* is the map as before.
+- **Compact is the default**, also after an update from an older version. *Standard* is the
+  map as before; your choice is kept by later installs.
+- **Applies when the iPhone connects again.**
 - The idea is [luka-dev's](https://github.com/luka-dev/mib2q-carplay-rgi) Cluster Scale;
   the sizes here (1792x568 and 1920x608) fit this unit's 1440x456 map.
 

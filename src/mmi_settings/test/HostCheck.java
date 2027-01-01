@@ -396,12 +396,17 @@ public class HostCheck {
         String compact = "0 0 1918 608 480 132 960 372\n0 0 1918 608 146 132 506 426\n0 0 1918 608 692 132 532 426\n";
         check(compact.equals(Settings.areas(2, false)), "compact areas: " + Settings.areas(2, false));
         check(Settings.areas(0, false) == null, "standard without the arrival time: the hook's own areas");
+        String install = read(new File("../../install.sh"));
+        check(install.indexOf("COMPACT_AREAS=\"" + compact.trim() + "\"") > 0
+            && install.indexOf("COMPACT_ETA_AREAS=\"" + Settings.areas(2, true).trim() + "\"") > 0
+            && install.indexOf("\nETA_AREAS=\"" + Settings.areas(0, true).trim() + "\"") > 0
+            && install.indexOf("echo \"" + Settings.SIZES[2] + "\"") > 0, "install.sh's default scale is this menu's Compact");
         Method choice = Class.forName("com.mhi2.settings.store.FlagStore").getDeclaredMethod("choice", new Class[] {File.class, String.class, String.class, String[].class});
         Method write = Class.forName("com.mhi2.settings.store.FlagStore").getDeclaredMethod("writeFileChoice", new Class[] {File.class, String.class, String.class});
         choice.setAccessible(true);
         write.setAccessible(true);
         File dir = areas.getParentFile(), size = new File(dir, Settings.SIZE_FILE);
-        check(pickOf(choice, dir, scale) == 0 && !size.exists(), "map scale: standard by default, nothing written");
+        check(pickOf(choice, dir, scale) == 0 && !size.exists(), "map scale: no file is standard");
         for (int to = 0; to < 3; to++) {
             for (int from = 0; from < 3; from++) {
                 for (int eta = 0; eta < 2; eta++) {

@@ -969,6 +969,8 @@ else
         say "--- CarPlay map in the cluster: removing an earlier install ---"
         rm -f "$ALT_ON" "$ALT_SUP" "$ALT_RENDER" "$ALT_FORCE" /mnt/app/altscreen_cluster_off /mnt/app/altscreen_url_small \
             /mnt/app/altscreen_size /mnt/app/altscreen_areas
+        # a later install with the map sets the scale's default again
+        [ -f "$SETTINGS_STAMP" ] && : > "$SETTINGS_STAMP"
         if [ -d "$ALT_SHADER_DIR" ]; then
             rm -f "$ALT_SHADER_DIR"/*.bin 2>/dev/null
             rm -r "$ALT_SHADER_DIR" 2>/dev/null
@@ -1002,6 +1004,39 @@ OLD_ETA_AREAS="0 0 1440 540 360 100 720 280
 0 0 1440 540 520 120 400 320"
 if [ -f /mnt/app/altscreen_areas ] && [ "$(cat /mnt/app/altscreen_areas)" = "$OLD_ETA_AREAS" ]; then
     rm -f /mnt/app/altscreen_areas && say "removed: /mnt/app/altscreen_areas (written by the old arrival-time row)"
+fi
+
+# Map scale: Compact by default, once (also on an update, whose settings stamp is older
+# than the scale: the stamp then lacks "map_scale"). Without altscreen_size the scale is
+# Standard, so a later choice of Standard stays. The areas are Settings.areas() for Compact,
+# without and with the Sport and Classic arrival time; hand-written areas keep Standard.
+ETA_AREAS="0 0 1440 540 360 100 720 280
+0 0 1440 540 110 90 380 305
+0 0 1440 540 520 90 400 305"
+COMPACT_AREAS="0 0 1918 608 480 132 960 372
+0 0 1918 608 146 132 506 426
+0 0 1918 608 692 132 532 426"
+COMPACT_ETA_AREAS="0 0 1918 608 480 132 960 372
+0 0 1918 608 146 120 506 406
+0 0 1918 608 692 120 532 406"
+if [ "$ALTSCREEN" != "0" ] && ! grep map_scale "$SETTINGS_STAMP" > /dev/null 2>&1; then
+    if [ ! -f /mnt/app/altscreen_size ]; then
+        areas=
+        [ -f /mnt/app/altscreen_areas ] && areas=$(cat /mnt/app/altscreen_areas)
+        case "$areas" in
+            ""|"$COMPACT_AREAS") areas=$COMPACT_AREAS ;;
+            "$ETA_AREAS"|"$COMPACT_ETA_AREAS") areas=$COMPACT_ETA_AREAS ;;
+            *) areas= ;;
+        esac
+        if [ -n "$areas" ]; then
+            echo "$areas" > /mnt/app/altscreen_areas && echo "1920 608 320 101" > /mnt/app/altscreen_size \
+                || die "could not write /mnt/app/altscreen_size and altscreen_areas"
+            say "ok: map scale Compact (change it in CarPlay settings > Virtual cockpit map)"
+        else
+            say "map scale stays Standard: /mnt/app/altscreen_areas is hand-written"
+        fi
+    fi
+    echo map_scale > "$SETTINGS_STAMP" || die "could not write $SETTINGS_STAMP"
 fi
 if [ -f /mnt/app/rgd_blank_street ] && [ ! -s /mnt/app/rgd_blank_street ]; then
     rm -f /mnt/app/rgd_blank_street && say "removed: /mnt/app/rgd_blank_street (written by the old arrival-time row)"
