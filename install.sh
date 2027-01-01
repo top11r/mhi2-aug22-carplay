@@ -28,8 +28,8 @@
 #      parking-sensor popup beside CarPlay unless left out with PDC=0)
 #      and the native hooks into /mnt/app/eso/hmi/lib.
 #   4. Adds LD_PRELOAD for the cover-art hook (and the touchpad's pinch library and
-#      the console keys' libmedia_nav.so
-#      library after it) to the carplay child in smartphone_integrator.json -
+#      the console keys' libmedia_nav.so, and the cockpit map's libmap_view.so,
+#      after it) to the carplay child in smartphone_integrator.json -
 #      line-based, no sed (the unit has none).
 #   5. Installs route guidance (RGI): the RGI jar, the cluster renderer, and a
 #      shim in front of mm-ipod that preloads the hook and starts the
@@ -94,6 +94,8 @@ ALT_SHADER_DIR=$LIB_DIR/altscreen_shaders
 ALT_SHADERS="main.vert video.frag intro.frag"
 ALT_ON=/mnt/app/altscreen_inject
 ALT_FORCE=/mnt/app/altscreen_force
+# The Apple Maps view setting (Extend / Mirror): preloaded after the hook.
+MAPVIEW_SO=$LIB_DIR/libmap_view.so
 
 # The parking-sensor popup beside CarPlay is on unless left out: PDC=0 (an
 # empty NO_PDC file on the card).  Left out, an earlier copy is removed.
@@ -256,7 +258,7 @@ if [ "$RGI" != "0" ]; then
     # K3346: no compiled shaders - see the route-guidance step.
     say "route guidance: ON (RGI=0 skips it)"
     if [ "$ALTSCREEN" != "0" ]; then
-        for f in altscreen_render altscreen_sup.sh; do
+        for f in altscreen_render altscreen_sup.sh libmap_view.so; do
             [ -f "$BIN_DIR/$f" ] || die "missing payload file: $BIN_DIR/$f (or set ALTSCREEN=0)"
         done
         say "CarPlay map in the cluster: ON (ALTSCREEN=0 skips it)"
@@ -577,10 +579,10 @@ if [ -n "${RADIO_DEFAULT:-}" ]; then
         || say "!! could not create /mnt/app/console_key_radio_off - RADIO will open Now Playing"
 fi
 put_file "$BIN_DIR/mmi_settings.jar" "$JARS_DIR/mmi_settings.jar" 755 || die "copy mmi_settings.jar failed"
-# The cursor ring's renderer and supervisor, the pinch library and the console keys'
-# libmedia_nav.so (both preloaded below).
-for f in cursor_render cursor_render_sup.sh libtouch_pinch.so libmedia_nav.so; do
-    off=$DPAD; [ "$f" = libmedia_nav.so ] && off=$KEYS
+# The cursor ring's renderer and supervisor, the pinch library, the console keys'
+# libmedia_nav.so and the cockpit map's libmap_view.so (all three preloaded below).
+for f in cursor_render cursor_render_sup.sh libtouch_pinch.so libmedia_nav.so libmap_view.so; do
+    off=$DPAD; [ "$f" = libmedia_nav.so ] && off=$KEYS; [ "$f" = libmap_view.so ] && off=$ALTSCREEN
     if [ "$off" = "0" ]; then
         [ -f "$LIB_DIR/$f" ] && { rm -f "$LIB_DIR/$f" && say "removed: $LIB_DIR/$f" || say "!! could not remove $LIB_DIR/$f"; }
     else
@@ -701,13 +703,14 @@ else
     say "ok: LD_PRELOAD=$SO_DEST added to the carplay child"
 fi
 
-# The pinch library and libmedia_nav.so ride on our entry, after the hook (each chains
-# to the next definition with RTLD_NEXT): "LD_PRELOAD=<hook>[:<pinch>][:<media_nav>]",
-# with the touchpad and the console keys.  Our entry only, in a copy renamed over the
+# The pinch library, libmedia_nav.so and libmap_view.so ride on our entry, after the hook (each
+# chains to the next definition with RTLD_NEXT): "LD_PRELOAD=<hook>[:<pinch>][:<media_nav>][:<map_view>]",
+# with the touchpad, the console keys and the cockpit map.  Our entry only, in a copy renamed over the
 # config as above.
 WANT=$SO_DEST
 [ "$DPAD" = "0" ] || WANT=$WANT:$PINCH_SO
 [ "$KEYS" = "0" ] || WANT=$WANT:$MEDIA_SO
+[ "$ALTSCREEN" = "0" ] || WANT=$WANT:$MAPVIEW_SO
 NEW=$CFG.new
 cp -p "$CFG" "$NEW" && : > "$NEW" || die "cannot write $NEW"
 CHANGED=0
@@ -968,7 +971,7 @@ else
         say ""
         say "--- CarPlay map in the cluster: removing an earlier install ---"
         rm -f "$ALT_ON" "$ALT_SUP" "$ALT_RENDER" "$ALT_FORCE" /mnt/app/altscreen_cluster_off /mnt/app/altscreen_url_small \
-            /mnt/app/altscreen_size /mnt/app/altscreen_areas
+            /mnt/app/altscreen_size /mnt/app/altscreen_areas /mnt/app/altscreen_maps_view
         # a later install with the map sets the scale's default again
         [ -f "$SETTINGS_STAMP" ] && : > "$SETTINGS_STAMP"
         if [ -d "$ALT_SHADER_DIR" ]; then
